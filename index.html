@@ -205,6 +205,13 @@
             <!-- Meme Grid -->
             <div id="memeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
 
+            <!-- Load More Button -->
+            <div id="loadMoreContainer" class="hidden justify-center pt-2">
+                <button type="button" onclick="loadMoreMemes()" class="px-6 py-3 rounded-xl bg-charcoal hover:bg-crimson text-gold-bright hover:text-white text-xs font-bold border border-gold/40 shadow-gold-glow transition active:scale-95">
+                    Load More Memes
+                </button>
+            </div>
+
             <!-- Empty State -->
             <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-16 px-4 bg-cardbg border border-gold/25 rounded-2xl">
                 <h3 id="emptyTitle" class="font-regal text-lg font-bold text-gold-bright mb-2">The Vault Awaits Your First Meme</h3>
@@ -342,6 +349,8 @@
         let autoSyncEnabled = true;
         let currentView = 'vault';
         let pendingFileDataUrl = null;
+        let displayLimit = 24;
+        const PAGE_SIZE = 24;
 
         function getDeviceLabel() {
             const ua = navigator.userAgent || '';
@@ -630,7 +639,7 @@
             if (meme.imageUrl) {
                 return `
                     <div class="relative ${isLightbox ? 'max-h-[60vh]' : 'h-64'} w-full bg-obsidian overflow-hidden flex items-center justify-center">
-                        <img src="${meme.imageUrl}" alt="${meme.title || 'Meme'}" class="w-full h-full ${isLightbox ? 'object-contain' : 'object-cover'}" 
+                        <img src="${meme.imageUrl}" alt="${meme.title || 'Meme'}" loading="lazy" decoding="async" class="w-full h-full ${isLightbox ? 'object-contain' : 'object-cover'}" 
                              onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'p-6 text-center text-sm text-neutral-300\\'>${safeCaption.replace(/"/g, '&quot;')}</div>';">
                     </div>
                 `;
@@ -689,8 +698,14 @@
             const visibleCountEl = document.getElementById('visibleCount');
             if (visibleCountEl) visibleCountEl.textContent = filtered.length;
 
+            const loadMoreContainer = document.getElementById('loadMoreContainer');
+
             if (filtered.length === 0) {
                 grid.innerHTML = '';
+                if (loadMoreContainer) {
+                    loadMoreContainer.classList.add('hidden');
+                    loadMoreContainer.classList.remove('flex');
+                }
                 emptyState.classList.remove('hidden');
                 emptyState.classList.add('flex');
 
@@ -709,7 +724,18 @@
             emptyState.classList.add('hidden');
             emptyState.classList.remove('flex');
 
-            grid.innerHTML = filtered.map(meme => {
+            const pageItems = filtered.slice(0, displayLimit);
+            if (loadMoreContainer) {
+                if (filtered.length > displayLimit) {
+                    loadMoreContainer.classList.remove('hidden');
+                    loadMoreContainer.classList.add('flex');
+                } else {
+                    loadMoreContainer.classList.add('hidden');
+                    loadMoreContainer.classList.remove('flex');
+                }
+            }
+
+            grid.innerHTML = pageItems.map(meme => {
                 const isLiked = likedIds.has(meme.id);
                 const heartFill = isLiked ? 'fill-crimson-bright text-crimson-bright' : 'text-neutral-400 hover:text-crimson-bright';
 
@@ -907,13 +933,20 @@
 
         function setCategory(cat) {
             activeCategory = cat;
+            displayLimit = PAGE_SIZE;
             renderFilters();
+            renderGrid();
+        }
+
+        function loadMoreMemes() {
+            displayLimit += PAGE_SIZE;
             renderGrid();
         }
 
         function resetFilters() {
             activeCategory = 'All Memes';
             searchQuery = '';
+            displayLimit = PAGE_SIZE;
             document.getElementById('searchInput').value = '';
             renderFilters();
             renderGrid();
