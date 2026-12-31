@@ -14,6 +14,13 @@ from datetime import datetime
 import requests
 
 # Configuration
+COOKIES_FILE = "cookies.json"
+COOKIES_PASSWORD = os.environ.get("COOKIES_PASSWORD", "")
+OUTPUT_FILE = "memes.json"
+MAX_BOOKMARKS = 40
+DEFAULT_HANDLE = "@ShreeanshM74571"
+X_BEARER_TOKEN = "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
+
 # X Web Bookmarks GraphQL endpoint (fallback if auto-discovery fails)
 BOOKMARKS_URL = "https://x.com/i/api/graphql/uzboyXSHSJrR-m2j-J7YrQ/Bookmarks"
 
