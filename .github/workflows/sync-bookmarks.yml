@@ -1,0 +1,4 @@
+- name: Run sync_bookmarks_bot.py
+       env:
+         COOKIES_PASSWORD: ${{ secrets.COOKIES_PASSWORD }}
+       run: python sync_bookmarks_bot.py
