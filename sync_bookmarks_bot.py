@@ -26,27 +26,40 @@ BOOKMARKS_URL = "https://x.com/i/api/graphql/uzboyXSHSJrR-m2j-J7YrQ/Bookmarks"
 
 
 def discover_bookmarks_url(headers: dict, cookies: dict) -> str:
-    """Auto-discover X's current Bookmarks GraphQL queryId from x.com's JS bundle."""
-    try:
-        home_resp = requests.get("https://x.com/home", headers=headers, cookies=cookies, timeout=20)
-        if home_resp.status_code != 200:
-            return BOOKMARKS_URL
-        js_urls = re.findall(
-            r"https://abs\.twimg\.com/responsive-web/client-web/main\.[a-zA-Z0-9]+\.js",
-            home_resp.text,
-        )
-        for js_url in dict.fromkeys(js_urls):
-            js_resp = requests.get(js_url, timeout=20)
-            if js_resp.status_code != 200:
+    """Auto-discover X's current Bookmarks GraphQL queryId from x.com's JS bundles."""
+    pages_to_check = ["https://x.com/i/bookmarks", "https://x.com/home"]
+    patterns = [
+        r'queryId\s*:\s*["\']([a-zA-Z0-9_-]+)["\']\s*,\s*operationName\s*:\s*["\']Bookmarks["\']',
+        r'operationName\s*:\s*["\']Bookmarks["\']\s*,\s*queryId\s*:\s*["\']([a-zA-Z0-9_-]+)["\']',
+    ]
+    seen_js = set()
+
+    for page_url in pages_to_check:
+        try:
+            resp = requests.get(page_url, headers=headers, cookies=cookies, timeout=20)
+            if resp.status_code != 200:
                 continue
-            match = re.search(
-                r'queryId:"([a-zA-Z0-9_-]+)",operationName:"Bookmarks"',
-                js_resp.text,
+            js_urls = re.findall(
+                r"https://abs\.twimg\.com/responsive-web/client-web(?:-legacy)?/[a-zA-Z0-9._-]+\.js",
+                resp.text,
             )
-            if match:
-                return f"https://x.com/i/api/graphql/{match.group(1)}/Bookmarks"
-    except Exception:
-        pass
+            for js_url in js_urls:
+                if js_url in seen_js:
+                    continue
+                seen_js.add(js_url)
+                js_resp = requests.get(js_url, timeout=20)
+                if js_resp.status_code != 200:
+                    continue
+                for pat in patterns:
+                    match = re.search(pat, js_resp.text)
+                    if match:
+                        found_id = match.group(1)
+                        print(f"[Info] Discovered live Bookmarks queryId: {found_id}")
+                        return f"https://x.com/i/api/graphql/{found_id}/Bookmarks"
+        except Exception as err:
+            print(f"[Warn] Could not inspect {page_url}: {err}")
+
+    print("[Warn] Could not auto-discover Bookmarks queryId; using fallback URL.")
     return BOOKMARKS_URL
 
 
