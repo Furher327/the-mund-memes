@@ -22,15 +22,19 @@ DEFAULT_HANDLE = "@ShreeanshM74571"
 X_BEARER_TOKEN = "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
 
 # X Web Bookmarks GraphQL endpoint (fallback if auto-discovery fails)
-BOOKMARKS_URL = "https://x.com/i/api/graphql/uzboyXSHSJrR-m2j-J7YrQ/Bookmarks"
+BOOKMARKS_URL = "https://x.com/i/api/graphql/PASTE_YOUR_LIVE_QUERY_ID_HERE/BookmarkTimeline"
 
 
 def discover_bookmarks_url(headers: dict, cookies: dict) -> str:
-    """Auto-discover X's current Bookmarks GraphQL queryId from x.com's JS bundles."""
+    """Auto-discover X's current BookmarkTimeline (or Bookmarks) GraphQL queryId."""
     pages_to_check = ["https://x.com/i/bookmarks", "https://x.com/home"]
+    op_names = ["BookmarkTimeline", "Bookmarks"]
     patterns = [
-        r'queryId\s*:\s*["\']([a-zA-Z0-9_-]+)["\']\s*,\s*operationName\s*:\s*["\']Bookmarks["\']',
-        r'operationName\s*:\s*["\']Bookmarks["\']\s*,\s*queryId\s*:\s*["\']([a-zA-Z0-9_-]+)["\']',
+        (op, rf'queryId\s*:\s*["\']([a-zA-Z0-9_-]+)["\']\s*,\s*operationName\s*:\s*["\']{op}["\']')
+        for op in op_names
+    ] + [
+        (op, rf'operationName\s*:\s*["\']{op}["\']\s*,\s*queryId\s*:\s*["\']([a-zA-Z0-9_-]+)["\']')
+        for op in op_names
     ]
     seen_js = set()
 
@@ -50,16 +54,16 @@ def discover_bookmarks_url(headers: dict, cookies: dict) -> str:
                 js_resp = requests.get(js_url, timeout=20)
                 if js_resp.status_code != 200:
                     continue
-                for pat in patterns:
+                for op, pat in patterns:
                     match = re.search(pat, js_resp.text)
                     if match:
                         found_id = match.group(1)
-                        print(f"[Info] Discovered live Bookmarks queryId: {found_id}")
-                        return f"https://x.com/i/api/graphql/{found_id}/Bookmarks"
+                        print(f"[Info] Discovered live {op} queryId: {found_id}")
+                        return f"https://x.com/i/api/graphql/{found_id}/{op}"
         except Exception as err:
             print(f"[Warn] Could not inspect {page_url}: {err}")
 
-    print("[Warn] Could not auto-discover Bookmarks queryId; using fallback URL.")
+    print("[Warn] Could not auto-discover queryId; using fallback URL.")
     return BOOKMARKS_URL
 
 
