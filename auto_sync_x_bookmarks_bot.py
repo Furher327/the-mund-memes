@@ -21,9 +21,66 @@ from twikit import Client
 
 # Configuration
 COOKIES_FILE = "cookies.json"
+COOKIES_PASSWORD = os.environ.get("COOKIES_PASSWORD", "")  # Optional password for encrypted cookie exports
 OUTPUT_FILE = "memes.json"
 DEFAULT_HANDLE = "@ShreeanshM74571"
 MAX_BOOKMARKS = 40  # Number of recent bookmarks to pull per run
+
+
+def load_cookies_smart(client: Client, cookies_path: str, password: str = ""):
+    """Load plain JSON cookies, or decrypt basic password-protected cookie exports if needed."""
+    with open(cookies_path, "r", encoding="utf-8") as f:
+        raw = f.read().strip()
+
+    # Try standard plain JSON first
+    try:
+        data = json.loads(raw)
+        if isinstance(data, (dict, list)):
+            client.load_cookies(cookies_path)
+            return
+    except json.JSONDecodeError:
+        pass
+
+    if not password:
+        raise ValueError(
+            "cookies.json is encrypted or invalid JSON, and COOKIES_PASSWORD is not set. "
+            "Add COOKIES_PASSWORD to your environment / GitHub Secrets."
+        )
+
+    # Attempt decryption for common CryptoJS / AES-encrypted cookie manager exports
+    try:
+        import base64
+        import hashlib
+        from Crypto.Cipher import AES
+        from Crypto.Util.Padding import unpad
+
+        encrypted = base64.b64decode(raw)
+        if encrypted.startswith(b"Salted__"):
+            salt = encrypted[8:16]
+            ciphertext = encrypted[16:]
+            # OpenSSL EVP_BytesToKey (MD5) key/IV derivation used by CryptoJS
+            d = d_i = b""
+            while len(d) < 48:
+                d_i = hashlib.md5(d_i + password.encode("utf-8") + salt).digest()
+                d += d_i
+            key, iv = d[:32], d[32:48]
+            cipher = AES.new(key, AES.MODE_CBC, iv)
+            decrypted_text = unpad(cipher.decrypt(ciphertext), AES.block_size).decode("utf-8")
+            parsed = json.loads(decrypted_text)
+            with open(cookies_path, "w", encoding="utf-8") as out:
+                json.dump(parsed, out)
+            client.load_cookies(cookies_path)
+            return
+    except ImportError:
+        raise RuntimeError(
+            "Encrypted cookies detected. Install pycryptodome (`pip install pycryptodome`) "
+            "or export plain unencrypted JSON using Cookie-Editor."
+        )
+    except Exception as dec_err:
+        raise RuntimeError(
+            f"Could not decrypt {cookies_path} with the provided COOKIES_PASSWORD: {dec_err}. "
+            "Tip: Exporting plain unencrypted JSON with Cookie-Editor is the most reliable option."
+        )
 
 
 def load_existing_memes() -> list:
@@ -87,7 +144,7 @@ async def sync_bookmarks():
 
     client = Client("en-US")
     try:
-        client.load_cookies(COOKIES_FILE)
+        load_cookies_smart(client, COOKIES_FILE, COOKIES_PASSWORD)
         print(f"[Info] Fetching latest {MAX_BOOKMARKS} bookmarks...")
         bookmarks = await client.get_bookmarks(count=MAX_BOOKMARKS)
     except Exception as err:
