@@ -818,64 +818,25 @@
             const meme = memes.find(m => m.id === id);
             if (!meme) return;
 
-            meme.views = (meme.views || 0) + 1;
-            logActivity(`Viewed "${meme.title || meme.handle}" (${meme.views} total views)`);
-            saveState();
-            renderGrid();
-            if (currentView === 'analytics') renderAnalytics();
-
             const modal = document.getElementById('lightboxModal');
             const content = document.getElementById('lightboxContent');
 
-            const hasValidXLink = meme.xUrl && /https?:\/\/(x|twitter)\.com\/.+\/status\/\d+/i.test(meme.xUrl);
-            const embedFallback = (!meme.imageUrl && hasValidXLink)
-                ? `<div class="p-6 bg-obsidian flex items-center justify-center min-h-[280px]">
-                        <blockquote class="twitter-tweet" data-theme="dark" data-dnt="true">
-                            <a href="${meme.xUrl.replace('x.com', 'twitter.com')}">Loading X post...</a>
-                        </blockquote>
+            const zoomedVisual = meme.imageUrl
+                ? `<div class="w-full max-h-[80vh] bg-obsidian flex items-center justify-center p-2">
+                        <img src="${meme.imageUrl}" alt="${meme.title || 'Meme'}" class="max-h-[78vh] w-auto max-w-full rounded-xl object-contain">
                    </div>`
                 : renderMemeVisual(meme, true);
 
             content.innerHTML = `
-                ${embedFallback}
-                <div class="p-6 bg-cardbg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <p class="text-base font-bold text-gold-bright">${meme.title || meme.handle}</p>
-                        <p class="text-xs text-neutral-400">${meme.handle} • ${meme.category} • ${meme.views} views • ${meme.likes} likes</p>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <button onclick="copyShareLink('${meme.id}')" class="px-4 py-2 rounded-xl bg-charcoal border border-gold/40 text-gold-bright hover:bg-gold hover:text-obsidian text-xs font-bold transition">
-                            Copy &amp; Share
-                        </button>
-                        <a href="${meme.xUrl || 'https://x.com'}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-xs font-bold border border-gold/40 transition">
-                            View on X
-                        </a>
-                    </div>
+                ${zoomedVisual}
+                <div class="px-6 py-4 bg-cardbg border-t border-gold/20 flex items-center justify-between gap-4">
+                    <p class="text-sm font-bold text-gold-bright truncate">${meme.title || meme.handle}</p>
+                    <a href="${meme.xUrl || 'https://x.com'}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-5 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-xs font-bold border border-gold/40 shadow-crimson-glow transition">
+                        View on X
+                    </a>
                 </div>
             `;
 
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            if (!meme.imageUrl && hasValidXLink) {
-                if (window.twttr && window.twttr.widgets) {
-                    window.twttr.widgets.load(content);
-                } else if (!document.getElementById('x-widgets-js')) {
-                    const s = document.createElement('script');
-                    s.id = 'x-widgets-js';
-                    s.src = 'https://platform.twitter.com/widgets.js';
-                    s.async = true;
-                    document.body.appendChild(s);
-                }
-            }
-        }
-
-        function openAddModal() {
-            pendingFileDataUrl = null;
-            document.getElementById('addMemeForm').reset();
-            document.getElementById('filePreviewImg').classList.add('hidden');
-            document.getElementById('filePreviewPlaceholder').classList.remove('hidden');
-            const modal = document.getElementById('addModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
