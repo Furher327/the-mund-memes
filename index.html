@@ -3,57 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Mund Memes | themundmemes.org</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Cinzel (Regal Headings) & Inter (Clean UI) -->
+    <title>The Mund Memes — themundmemes.org</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        regal: ['Cinzel', 'serif'],
+                    },
                     colors: {
-                        obsidian: '#0b090a',
-                        charcoal: '#121216',
-                        cardbg: '#16161c',
+                        obsidian: '#0a0a0c',
+                        charcoal: '#14141a',
+                        cardbg: '#181820',
+                        crimson: {
+                            DEFAULT: '#9e1b32',
+                            bright: '#dc143c',
+                            dark: '#5c0e1c',
+                        },
                         gold: {
                             DEFAULT: '#d4af37',
                             bright: '#f5c542',
-                            dim: '#8f731e',
+                            dim: '#9c7c19',
                         },
-                        crimson: {
-                            DEFAULT: '#b91c1c',
-                            bright: '#dc143c',
-                            dark: '#7f1d1d',
-                        }
-                    },
-                    fontFamily: {
-                        regal: ['Cinzel', 'serif'],
-                        sans: ['Inter', 'sans-serif'],
                     },
                     boxShadow: {
-                        'gold-glow': '0 0 15px rgba(212, 175, 55, 0.25)',
-                        'crimson-glow': '0 0 15px rgba(220, 20, 60, 0.35)',
+                        'gold-glow': '0 0 18px rgba(212, 175, 55, 0.25)',
+                        'crimson-glow': '0 0 18px rgba(158, 27, 50, 0.35)',
                     }
                 }
             }
         }
     </script>
-
     <style>
         body {
-            background-color: #0b090a;
-            color: #e5e5e5;
-            background-image: 
-                radial-gradient(circle at 15% 10%, rgba(185, 28, 28, 0.14) 0%, transparent 40%),
-                radial-gradient(circle at 85% 90%, rgba(212, 175, 55, 0.09) 0%, transparent 40%);
-            background-attachment: fixed;
+            background-color: #0a0a0c;
+            background-image: radial-gradient(circle at 20% 0%, rgba(158, 27, 50, 0.14), transparent 40%),
+                              radial-gradient(circle at 80% 0%, rgba(212, 175, 55, 0.08), transparent 40%);
+            color: #f3f4f6;
         }
-
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
         /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
@@ -69,7 +69,6 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #d4af37;
         }
-
         /* Subtle shimmer for gold borders */
         .gold-border {
             border: 1px solid rgba(212, 175, 55, 0.28);
@@ -79,7 +78,6 @@
             border-color: rgba(245, 197, 66, 0.7);
             box-shadow: 0 8px 30px rgba(212, 175, 55, 0.12), 0 0 15px rgba(158, 27, 50, 0.15);
         }
-
         /* Heart pop animation */
         @keyframes heartPop {
             0% { transform: scale(1); }
@@ -89,7 +87,6 @@
         .animate-heart {
             animation: heartPop 0.3s ease-out;
         }
-
         /* Toast fade */
         @keyframes slideUp {
             from { opacity: 0; transform: translate(-50%, 20px); }
@@ -111,7 +108,6 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-crimson via-crimson-dark to-obsidian border border-gold/70 flex items-center justify-center shadow-crimson-glow">
-                            <!-- Crown/Vault SVG Emblem -->
                             <svg class="w-6 h-6 text-gold-bright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 18h20L20 7l-5 4-3-6-3 6-5-4-2 11z"/>
                                 <path d="M4 21h16" stroke="#dc143c" stroke-width="2.5"/>
@@ -152,7 +148,7 @@
                                 <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                                 @ShreeanshM74571
                             </div>
-                            <span id="lastSyncedText" class="text-[10px] text-neutral-400">Waiting for uploads</span>
+                            <span id="lastSyncedText" class="text-[10px] text-neutral-400">Syncing...</span>
                         </div>
                     </div>
 
@@ -207,12 +203,8 @@
         <div id="vaultView">
             <!-- Filter & Search Controls -->
             <section class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-                <!-- Category Pills -->
-                <div id="filterPills" class="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar">
-                    <!-- Populated via JS -->
-                </div>
+                <div id="filterPills" class="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar"></div>
 
-                <!-- Search Bar -->
                 <div class="relative w-full md:w-72 shrink-0">
                     <svg class="w-4 h-4 text-gold/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -224,14 +216,12 @@
 
             <!-- Meme Count / Stats Strip -->
             <div class="flex items-center justify-between text-xs text-neutral-400 mb-5 px-1">
-                <p>Showing <span id="visibleCount" class="text-gold-bright font-semibold">0</span> uploaded memes</p>
+                <p>Showing <span id="visibleCount" class="text-gold-bright font-semibold">0</span> memes</p>
                 <p class="hidden sm:block text-neutral-500">Click any meme card to open in full view &amp; count views</p>
             </div>
 
             <!-- Responsive Meme Grid -->
-            <section id="memeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Meme cards injected by JS -->
-            </section>
+            <section id="memeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></section>
 
             <!-- Sleek Regal Empty State -->
             <div id="emptyState" class="hidden flex-col items-center justify-center py-20 px-6 text-center bg-charcoal/60 border border-gold/25 rounded-2xl">
@@ -243,7 +233,7 @@
                 </div>
                 <h3 id="emptyTitle" class="font-regal text-xl sm:text-2xl font-bold text-gold-bright mb-2">The Vault Awaits Your First Meme</h3>
                 <p id="emptyDesc" class="text-sm text-neutral-400 max-w-md mb-6 leading-relaxed">
-                    No memes have been uploaded yet. Upload an image file or paste a meme URL / caption to start curating <span class="text-gold">themundmemes.org</span>.
+                    No memes have been loaded yet. Click <strong>Sync Now</strong> to pull your X bookmarks from <code class="text-gold">memes.json</code> or upload one manually.
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <button onclick="openAddModal()" class="px-6 py-3 rounded-xl bg-crimson hover:bg-crimson-bright text-white text-sm font-bold border border-gold/50 shadow-crimson-glow transition flex items-center gap-2">
@@ -277,7 +267,7 @@
             <!-- KPI Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-cardbg border border-gold/30 rounded-2xl p-5">
-                    <p class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Total Uploaded Memes</p>
+                    <p class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Total Memes</p>
                     <p id="statTotalMemes" class="font-regal text-3xl font-bold text-gold-bright mt-2">0</p>
                     <p class="text-[11px] text-neutral-500 mt-1">Stored in Vault</p>
                 </div>
@@ -300,26 +290,20 @@
 
             <!-- Charts & Activity Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Views by Category Bar Chart -->
                 <div class="bg-cardbg border border-gold/30 rounded-2xl p-6">
                     <h3 class="font-regal text-base font-bold text-gold-bright mb-4 flex items-center justify-between">
                         <span>Views by Category</span>
                         <span class="text-[10px] font-sans font-semibold uppercase tracking-wider text-neutral-400">Gold &amp; Crimson Bars</span>
                     </h3>
-                    <div id="categoryChart" class="space-y-4">
-                        <!-- Rendered via JS -->
-                    </div>
+                    <div id="categoryChart" class="space-y-4"></div>
                 </div>
 
-                <!-- Visitor / Device Activity Log -->
                 <div class="bg-cardbg border border-gold/30 rounded-2xl p-6">
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="font-regal text-base font-bold text-gold-bright">Visitor &amp; Device Activity</h3>
                         <button onclick="clearActivityLog()" class="text-[10px] text-neutral-400 hover:text-crimson-bright underline transition">Clear Log</button>
                     </div>
-                    <div id="activityLogList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                        <!-- Rendered via JS -->
-                    </div>
+                    <div id="activityLogList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>
@@ -334,6 +318,7 @@
             </button>
         </div>
     </footer>
+
     <!-- ==================== UPLOAD / ADD MEME MODAL ==================== -->
     <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="closeAddModal(event)">
         <div class="w-full max-w-lg bg-cardbg border border-gold/50 rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
@@ -344,7 +329,6 @@
                 </button>
             </div>
             <form id="addMemeForm" onsubmit="handleAddMeme(event)" class="p-6 space-y-4 overflow-y-auto">
-                <!-- Actual Image File Upload -->
                 <div>
                     <label class="block text-xs font-semibold text-gold mb-1.5 uppercase tracking-wider">Upload Image File (saved locally)</label>
                     <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-gold/40 rounded-xl bg-obsidian/70 hover:border-gold-bright hover:bg-obsidian cursor-pointer transition overflow-hidden relative">
@@ -426,14 +410,9 @@
             <div class="p-6 space-y-4 text-sm text-neutral-300 leading-relaxed">
                 <div class="p-3.5 rounded-xl bg-gold/10 border border-gold/40 text-xs text-neutral-200">
                     <strong class="text-gold-bright block mb-1">Target Domain: themundmemes.org</strong>
-                    Once you register <code class="text-gold">themundmemes.org</code> via a registrar (Cloudflare, Namecheap, Porkbun, etc.), host this file on Vercel, Netlify, or GitHub Pages and add the custom domain DNS records (<code class="text-gold">A</code> / <code class="text-gold">CNAME</code>) provided by your host.
+                    Once you register <code class="text-gold">themundmemes.org</code>, add the DNS records provided by GitHub Pages inside Settings &rarr; Pages.
                 </div>
-                <p class="text-xs text-neutral-300">To connect your <strong>real X (Twitter) bookmarks</strong> automatically:</p>
-                <ol class="list-decimal list-inside space-y-1.5 text-xs text-neutral-400">
-                    <li>Create an app in the <strong>X Developer Portal</strong> with OAuth 2.0 (<code class="text-gold">bookmark.read</code>).</li>
-                    <li>Run a lightweight backend worker polling <code class="text-gold">GET /2/users/:id/bookmarks</code>.</li>
-                    <li>Persist new bookmarks in a database and fetch them into this frontend.</li>
-                </ol>
+                <p class="text-xs text-neutral-300">Your automated GitHub Action runs <code class="text-gold">sync_bookmarks_bot.py</code> and saves your latest X bookmarks to <code class="text-gold">memes.json</code>, which this page loads automatically.</p>
                 <button onclick="closeInfoModal()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-dim to-gold text-obsidian font-bold text-xs hover:brightness-110 transition">
                     Got It
                 </button>
@@ -465,7 +444,6 @@
 
         const CATEGORIES = ['All Memes', 'Classic', 'Relatable', 'Desi/Family Friendly', 'Tech/Work', 'Favorites'];
 
-        // Strictly empty by default — only user-uploaded memes appear
         let memes = [];
         let likedIds = new Set();
         let activityLog = [];
@@ -475,7 +453,6 @@
         let currentView = 'vault';
         let pendingFileDataUrl = null;
 
-        // Detect basic device label for analytics log
         function getDeviceLabel() {
             const ua = navigator.userAgent || '';
             if (/mobile/i.test(ua)) return 'Mobile Browser';
@@ -503,7 +480,7 @@
             showToast('Activity log cleared');
         }
 
-        // Initialize from localStorage (no mock memes)
+        // Initialize from localStorage and auto-load ./memes.json
         function init() {
             try {
                 const savedMemes = localStorage.getItem(STORAGE_KEY);
@@ -524,10 +501,76 @@
             renderFilters();
             renderGrid();
 
+            // Automatically pull synced X bookmarks from ./memes.json
+            loadSyncedMemes(true);
+
             document.getElementById('searchInput').addEventListener('input', (e) => {
                 searchQuery = e.target.value.toLowerCase().trim();
                 renderGrid();
             });
+        }
+
+        // Fetch ./memes.json (generated by sync_bookmarks_bot.py) and merge without duplicates
+        async function loadSyncedMemes(silent = false) {
+            try {
+                const resp = await fetch('./memes.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!resp.ok) {
+                    if (!silent) showToast('memes.json not found yet');
+                    return 0;
+                }
+                const synced = await resp.json();
+                if (!Array.isArray(synced)) return 0;
+
+                const existingIds = new Set(memes.map(m => m.id));
+                let added = 0;
+
+                for (let i = synced.length - 1; i >= 0; i--) {
+                    const item = synced[i];
+                    if (item && item.id && !existingIds.has(item.id)) {
+                        memes.unshift({
+                            ...item,
+                            views: item.views || 0,
+                            likes: item.likes || 0
+                        });
+                        existingIds.add(item.id);
+                        added++;
+                    }
+                }
+
+                const nowLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('lastSyncedText').textContent = `Synced: ${nowLabel}`;
+
+                if (added > 0) {
+                    logActivity(`Auto-synced ${added} new meme(s) from X bookmarks`);
+                    saveState();
+                    renderGrid();
+                    if (currentView === 'analytics') renderAnalytics();
+                    if (!silent) showToast(`Synced ${added} new meme(s) from X!`);
+                } else if (!silent) {
+                    showToast('Vault is already up to date');
+                }
+                return added;
+            } catch (err) {
+                if (!silent) showToast('Could not load memes.json');
+                return 0;
+            }
+        }
+
+        // Live Sync Now button — pulls latest ./memes.json
+        async function syncNewBookmark() {
+            const btn = document.getElementById('syncNowBtn');
+            const icon = document.getElementById('syncIcon');
+            const label = document.getElementById('syncBtnLabel');
+
+            btn.disabled = true;
+            icon.classList.add('animate-spin');
+            label.textContent = 'Syncing...';
+
+            await loadSyncedMemes(false);
+
+            btn.disabled = false;
+            icon.classList.remove('animate-spin');
+            label.textContent = 'Sync Now';
         }
 
         function saveState() {
@@ -540,7 +583,6 @@
             }
         }
 
-        // Switch between Vault and Analytics views
         function switchView(view) {
             currentView = view;
             const vaultView = document.getElementById('vaultView');
@@ -575,7 +617,6 @@
             }
         }
 
-        // Handle image file upload -> base64 dataURL
         function handleFileSelect(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -592,7 +633,6 @@
             reader.readAsDataURL(file);
         }
 
-        // Render Category Filter Pills
         function renderFilters() {
             const container = document.getElementById('filterPills');
             if (!container) return;
@@ -610,7 +650,6 @@
             }).join('');
         }
 
-        // Generate Meme Visual Markup (Image File/URL or Crisp Typographic Card)
         function renderMemeVisual(meme, isLightbox = false) {
             const safeCaption = meme.caption || meme.title || 'Uploaded Meme';
             if (meme.imageUrl) {
@@ -647,7 +686,6 @@
             `;
         }
 
-        // Render Meme Grid
         function renderGrid() {
             const grid = document.getElementById('memeGrid');
             const emptyState = document.getElementById('emptyState');
@@ -665,8 +703,8 @@
                 const plainText = ((m.title || '') + ' ' + (m.caption || '')).replace(/<[^>]*>/g, '').toLowerCase();
                 const matchesSearch = !searchQuery ||
                     plainText.includes(searchQuery) ||
-                    m.handle.toLowerCase().includes(searchQuery) ||
-                    m.category.toLowerCase().includes(searchQuery);
+                    (m.handle || '').toLowerCase().includes(searchQuery) ||
+                    (m.category || '').toLowerCase().includes(searchQuery);
 
                 return matchesCat && matchesSearch;
             });
@@ -680,7 +718,7 @@
 
                 if (memes.length === 0) {
                     emptyTitle.textContent = 'The Vault Awaits Your First Meme';
-                    emptyDesc.innerHTML = 'No memes have been uploaded yet. Upload an image file or paste a meme URL / caption to start curating <span class="text-gold">themundmemes.org</span>.';
+                    emptyDesc.innerHTML = 'No memes have been loaded yet. Click <strong>Sync Now</strong> to pull your X bookmarks from <code class="text-gold">memes.json</code> or upload one manually.';
                     emptyResetBtn.classList.add('hidden');
                 } else {
                     emptyTitle.textContent = 'No Matching Memes Found';
@@ -749,7 +787,6 @@
             showToast('Meme removed from Vault');
         }
 
-        // Toggle Like
         function toggleLike(id, btn) {
             const meme = memes.find(m => m.id === id);
             if (!meme) return;
@@ -773,27 +810,6 @@
             if (currentView === 'analytics') renderAnalytics();
         }
 
-        // Simulated Sync Now (does not inject mock memes)
-        function syncNewBookmark() {
-            const btn = document.getElementById('syncNowBtn');
-            const icon = document.getElementById('syncIcon');
-            const label = document.getElementById('syncBtnLabel');
-
-            btn.disabled = true;
-            icon.classList.add('animate-spin');
-            label.textContent = 'Checking...';
-
-            setTimeout(() => {
-                document.getElementById('lastSyncedText').textContent = 'Checked: Just now';
-                logActivity('Checked X Bookmarks sync endpoint (0 new)');
-                btn.disabled = false;
-                icon.classList.remove('animate-spin');
-                label.textContent = 'Sync Now';
-                showToast('X Sync checked — no mock memes added');
-            }, 800);
-        }
-
-        // Lightbox (increments views!)
         function openLightbox(id) {
             const meme = memes.find(m => m.id === id);
             if (!meme) return;
@@ -829,7 +845,6 @@
             modal.classList.add('flex');
         }
 
-        // Render Owner Analytics Dashboard
         function renderAnalytics() {
             const totalMemes = memes.length;
             const totalViews = memes.reduce((sum, m) => sum + (m.views || 0), 0);
@@ -841,14 +856,13 @@
 
             const topMeme = [...memes].sort((a, b) => ((b.views || 0) + (b.likes || 0) * 2) - ((a.views || 0) + (a.likes || 0) * 2))[0];
             if (topMeme) {
-                document.getElementById('statTopMemeTitle').textContent = topMeme.title || topMeme.caption.slice(0, 28) || topMeme.handle;
+                document.getElementById('statTopMemeTitle').textContent = topMeme.title || (topMeme.caption || '').slice(0, 28) || topMeme.handle;
                 document.getElementById('statTopMemeMeta').textContent = `${topMeme.views || 0} views • ${topMeme.likes || 0} likes`;
             } else {
                 document.getElementById('statTopMemeTitle').textContent = 'No memes yet';
                 document.getElementById('statTopMemeMeta').textContent = 'Upload a meme to track';
             }
 
-            // Views by Category bar chart
             const cats = ['Relatable', 'Desi/Family Friendly', 'Classic', 'Tech/Work'];
             const catViews = cats.map(c => ({
                 name: c,
@@ -875,7 +889,6 @@
                 `;
             }).join('');
 
-            // Activity Log
             const logEl = document.getElementById('activityLogList');
             if (activityLog.length === 0) {
                 logEl.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">No activity recorded yet.</p>`;
@@ -892,7 +905,6 @@
             }
         }
 
-        // Add Meme Modal
         function openAddModal() {
             pendingFileDataUrl = null;
             document.getElementById('addMemeForm').reset();
@@ -902,12 +914,14 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+
         function closeAddModal(e) {
             if (e && e.target !== e.currentTarget) return;
             const modal = document.getElementById('addModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+
         function handleAddMeme(e) {
             e.preventDefault();
             const title = document.getElementById('newTitle').value.trim();
@@ -966,7 +980,6 @@
             renderGrid();
         }
 
-        // Stylized visual theme background for typographic meme cards
         function getThemeStyles(theme) {
             switch (theme) {
                 case 'crimson':
@@ -978,7 +991,6 @@
             }
         }
 
-        // Copy Link (using execCommand for iFrame compatibility)
         function copyShareLink(id) {
             const meme = memes.find(m => m.id === id);
             const shareText = meme ? `${meme.handle} on The Mund Memes: ${(meme.caption || meme.title || '').replace(/<[^>]*>/g, '')}` : window.location.href;
@@ -996,7 +1008,6 @@
             document.body.removeChild(textarea);
         }
 
-        // Auto-Sync Toggle
         function toggleAutoSync() {
             autoSyncEnabled = !autoSyncEnabled;
             const toggle = document.getElementById('autoSyncToggle');
@@ -1033,12 +1044,12 @@
             modal.classList.remove('flex');
         }
 
-        // Info Modal
         function openInfoModal() {
             const modal = document.getElementById('infoModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+
         function closeInfoModal(e) {
             if (e && e.target !== e.currentTarget) return;
             const modal = document.getElementById('infoModal');
@@ -1046,7 +1057,6 @@
             modal.classList.remove('flex');
         }
 
-        // Toast Helper
         let toastTimer;
         function showToast(msg) {
             const toast = document.getElementById('toast');
