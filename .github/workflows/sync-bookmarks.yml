@@ -21,7 +21,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install twikit pycryptodome
+        run: pip install --upgrade git+https://github.com/d60/twikit.git pycryptodome
 
       - name: Write X cookies from GitHub Secret
         env:
