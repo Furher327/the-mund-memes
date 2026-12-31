@@ -1,4 +1,48 @@
-- name: Run sync_bookmarks_bot.py
-       env:
-         COOKIES_PASSWORD: ${{ secrets.COOKIES_PASSWORD }}
-       run: python sync_bookmarks_bot.py
+name: Auto-Sync X Bookmarks
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install twikit pycryptodome
+
+      - name: Write X cookies from GitHub Secret
+        env:
+          X_COOKIES: ${{ secrets.X_COOKIES }}
+        run: echo "$X_COOKIES" > cookies.json
+
+      - name: Run sync_bookmarks_bot.py
+        env:
+          COOKIES_PASSWORD: ${{ secrets.COOKIES_PASSWORD }}
+        run: python sync_bookmarks_bot.py
+
+      - name: Remove temporary cookies file
+        if: always()
+        run: rm -f cookies.json
+
+      - name: Commit updated memes.json
+        run: |
+          if [ -f memes.json ]; then
+            git config user.name "The Mund Memes Bot"
+            git config user.email "bot@themundmemes.org"
+            git add memes.json
+            git diff --staged --quiet || git commit -m "chore: auto-sync X bookmarks"
+            git push
+          fi
