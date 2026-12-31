@@ -21,8 +21,8 @@ MAX_BOOKMARKS = 40
 DEFAULT_HANDLE = "@ShreeanshM74571"
 X_BEARER_TOKEN = "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
 
-# X Web Bookmarks GraphQL endpoint (fallback if auto-discovery fails)
-BOOKMARKS_URL = "https://x.com/i/api/graphql/PASTE_YOUR_LIVE_QUERY_ID_HERE/BookmarkTimeline"
+# Live X BookmarkTimeline GraphQL endpoint (captured directly from Chrome DevTools)
+BOOKMARKS_URL = "https://api.x.com/graphql/eeBBrB2i_geJHTeK61GYxQ/BookmarkTimeline"
 
 
 def discover_bookmarks_url(headers: dict, cookies: dict) -> str:
@@ -199,46 +199,36 @@ def sync_bookmarks():
 
     variables = {
         "count": MAX_BOOKMARKS,
-        "includePromotedContent": False,
-    }
-    features = {
-        "graphql_timeline_v2_bookmark_timeline": True,
-        "responsive_web_graphql_exclude_directive_enabled": True,
-        "verified_phone_label_enabled": False,
-        "responsive_web_graphql_timeline_navigation_enabled": True,
-        "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
-        "tweetypie_unmention_optimization_enabled": True,
-        "responsive_web_edit_tweet_api_enabled": True,
-        "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
-        "view_counts_everywhere_api_enabled": True,
-        "longform_notetweets_consumption_enabled": True,
-        "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
-        "responsive_web_twitter_article_tweet_consumption_enabled": True,
-        "freedom_of_speech_not_reach_fetch_enabled": True,
-        "standardized_nudges_misinfo": True,
-        "responsive_web_enhance_cards_enabled": False,
+        "__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentssupplementaryframeenabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider": True,
+        "__relay_internal__pv__replydownvoteenabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider": True,
+        "__relay_internal__pv__brandpartnerlabelenabledrelayprovider": False,
+        "__relay_internal__pv__brandpartnerreviewenabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentsmediavideochaptersfetchenabledrelayprovider": False,
+        "__relay_internal__pv__brandpartnertaggingenabledrelayprovider": False,
+        "__relay_internal__pv__composerv2enabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestweetliveeventpostcontextliveeventpostcontextenabledrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider": True,
+        "__relay_internal__pv__timelineuserbioautotranslationrelayprovider": True,
     }
 
-    url = (
-        f"{BOOKMARKS_URL}?variables={urllib.parse.quote(json.dumps(variables))}"
-        f"&features={urllib.parse.quote(json.dumps(features))}"
-    )
+    url = f"{BOOKMARKS_URL}?variables={urllib.parse.quote(json.dumps(variables, separators=(',', ':')))}"
     headers = {
         "authorization": X_BEARER_TOKEN,
         "x-csrf-token": ct0,
         "x-twitter-auth-type": "OAuth2Session",
         "x-twitter-active-user": "yes",
+        "origin": "https://x.com",
+        "referer": "https://x.com/",
         "user-agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
         ),
     }
-
-    active_url = discover_bookmarks_url(headers, cookies)
-    url = (
-        f"{active_url}?variables={urllib.parse.quote(json.dumps(variables))}"
-        f"&features={urllib.parse.quote(json.dumps(features))}"
-    )
 
     print(f"[Info] Fetching latest {MAX_BOOKMARKS} bookmarks directly from X...")
     resp = requests.get(url, headers=headers, cookies=cookies, timeout=30)
