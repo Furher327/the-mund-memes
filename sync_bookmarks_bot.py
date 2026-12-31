@@ -1,86 +1,70 @@
 # ... existing code ...
-def extract_tweets_from_graphql(payload: dict) -> tuple[list, str | None]:
-    """Walk the Bookmarks GraphQL response and pull out tweet objects + next bottom cursor."""
-    results = []
-    next_cursor = None
-    instructions = (
-        payload.get("data", {})
-        .get("bookmark_timeline_v2", {})
-        .get("timeline", {})
-        .get("instructions", [])
+def map_tweet_to_meme(tweet_result: dict) -> dict:
+    """Convert a raw X GraphQL tweet object (BookmarkTimeline format) into our meme schema."""
+    legacy = tweet_result.get("legacy", {}) or {}
+    rest_id = str(tweet_result.get("rest_id") or legacy.get("id_str") or "")
+
+    # 1. Extract real author handle (supports both new X `core.screen_name` and legacy `legacy.screen_name`)
+    user_result = tweet_result.get("core", {}).get("user_results", {}).get("result", {}) or {}
+    screen_name = (
+        user_result.get("core", {}).get("screen_name")
+        or user_result.get("legacy", {}).get("screen_name")
+        or DEFAULT_HANDLE.lstrip("@")
     )
-    for inst in instructions:
-        for entry in inst.get("entries", []):
-            entry_id = str(entry.get("entryId", ""))
-            content = entry.get("content", {})
-            if entry_id.startswith("cursor-bottom") or content.get("cursorType") == "Bottom":
-                next_cursor = content.get("value")
-                continue
-            item_content = content.get("itemContent", {})
-            tweet_result = item_content.get("tweet_results", {}).get("result", {})
-            if tweet_result.get("__typename") == "TweetWithVisibilityResults":
-                tweet_result = tweet_result.get("tweet", {})
-            if tweet_result and "legacy" in tweet_result:
-                results.append(tweet_result)
-    return results, next_cursor
+    handle = f"@{screen_name}"
+
+    # 2. Extract real caption (supports long Note Tweets, standard full_text, and Quote Tweets)
+    note_text = (
+        tweet_result.get("note_tweet", {})
+        .get("note_tweet_results", {})
+        .get("result", {})
+        .get("text", "")
+    )
+    quoted_result = tweet_result.get("quoted_status_result", {}).get("result", {}) or {}
+    if quoted_result.get("__typename") == "TweetWithVisibilityResults":
+        quoted_result = quoted_result.get("tweet", {}) or {}
+    quoted_legacy = quoted_result.get("legacy", {}) or {}
+
+    raw_text = note_text or legacy.get("full_text") or quoted_legacy.get("full_text") or ""
+    # Strip trailing t.co media links for a cleaner caption
+    import re
+    clean_text = re.sub(r"https://t\.co/\S+$", "", raw_text).strip()
+
+    # 3. Extract real image / video thumbnail (check main tweet first, then quoted tweet)
+    def find_media_url(leg: dict) -> str | None:
+        media_list = (
+            leg.get("extended_entities", {}).get("media")
+            or leg.get("entities", {}).get("media")
+            or []
+        )
+        for m in media_list:
+            url = m.get("media_url_https") or m.get("media_url")
+            if url:
+                return url
+        return None
+
+    image_url = find_media_url(legacy) or find_media_url(quoted_legacy)
+
+    # 4. Build readable timestamp & title
+    created_at = legacy.get("created_at", "")
+    time_label = created_at[4:16].strip() if len(created_at) >= 16 else "Synced"
+    title_preview = (clean_text[:45] + "…") if len(clean_text) > 45 else (clean_text or f"Post by {handle}")
+
+    themes = ["crimson", "gold", "obsidian"]
+    theme = themes[hash(rest_id) % len(themes)] if rest_id else "crimson"
+
+    return {
+        "id": f"x_{rest_id}" if rest_id else f"x_{hash(clean_text)}",
+        "title": title_preview,
+        "caption": clean_text,
+        "topTag": "AUTO-SYNCED FROM X",
+        "handle": handle,
+        "time": time_label,
+        "category": "Relatable",
+        "views": 0,
+        "likes": int(legacy.get("favorite_count") or 0),
+        "theme": theme,
+        "imageUrl": image_url,
+        "xUrl": f"https://x.com/{screen_name}/status/{rest_id}" if rest_id else "https://x.com",
+    }
 # ... existing code ...
-    print("[Info] Fetching ALL bookmarks directly from X (paginating through every page)...")
-    all_tweets = []
-    cursor = None
-    seen_cursors = set()
-    page = 1
-
-    while True:
-        if cursor:
-            variables["cursor"] = cursor
-        else:
-            variables.pop("cursor", None)
-
-        url = f"{BOOKMARKS_URL}?variables={urllib.parse.quote(json.dumps(variables, separators=(',', ':')))}"
-        resp = requests.get(url, headers=headers, cookies=cookies, timeout=30)
-        if resp.status_code != 200:
-            print(f"[Error] X returned HTTP {resp.status_code} on page {page}: {resp.text[:300]}")
-            break
-
-        try:
-            tweets, next_cursor = extract_tweets_from_graphql(resp.json())
-        except Exception as err:
-            print(f"[Error] Could not parse X response on page {page}: {err}")
-            break
-
-        if not tweets:
-            print(f"[Info] Page {page} returned 0 tweets. Reached end of bookmarks.")
-            break
-
-        all_tweets.extend(tweets)
-        print(f"[Info] Page {page}: fetched {len(tweets)} bookmark(s) (total fetched: {len(all_tweets)})")
-
-        if not next_cursor or next_cursor in seen_cursors:
-            break
-        seen_cursors.add(next_cursor)
-        cursor = next_cursor
-        page += 1
-        import time
-        time.sleep(1.0)
-
-    existing = load_existing_memes()
-    existing_ids = {item.get("id") for item in existing}
-    new_items = []
-    for t in all_tweets:
-        meme = map_tweet_to_meme(t)
-        if meme["id"] not in existing_ids:
-            new_items.append(meme)
-            existing_ids.add(meme["id"])
-
-    if not new_items:
-        print(f"[Info] Found {len(all_tweets)} total bookmark(s), 0 new. memes.json is up to date.")
-        return
-
-    updated = new_items + existing
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(updated, f, indent=2, ensure_ascii=False)
-    print(f"[Success] Added {len(new_items)} new meme(s) to {OUTPUT_FILE}! (Total in vault: {len(updated)})")
-
-
-if __name__ == "__main__":
-    sync_bookmarks()
