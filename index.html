@@ -440,16 +440,14 @@
                         byId.set(item.id, fresh);
                         added++;
                     } else {
-                        // Refresh cached entries that previously had missing image/caption
+                        // Always refresh cached entries from memes.json
                         const existing = byId.get(item.id);
-                        if ((!existing.imageUrl && item.imageUrl) || (!existing.caption && item.caption)) {
-                            existing.imageUrl = item.imageUrl || existing.imageUrl;
-                            existing.caption = item.caption || existing.caption;
-                            existing.title = item.title || existing.title;
-                            existing.handle = item.handle || existing.handle;
-                            existing.xUrl = item.xUrl || existing.xUrl;
-                            updated++;
-                        }
+                        existing.imageUrl = item.imageUrl !== undefined ? item.imageUrl : existing.imageUrl;
+                        existing.caption = item.caption || existing.caption;
+                        existing.title = item.title || existing.title;
+                        existing.handle = item.handle || existing.handle;
+                        existing.xUrl = item.xUrl || existing.xUrl;
+                        updated++;
                     }
                 }
 
