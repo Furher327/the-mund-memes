@@ -801,8 +801,17 @@
             const modal = document.getElementById('lightboxModal');
             const content = document.getElementById('lightboxContent');
 
+            const hasValidXLink = meme.xUrl && /https?:\/\/(x|twitter)\.com\/.+\/status\/\d+/i.test(meme.xUrl);
+            const embedFallback = (!meme.imageUrl && hasValidXLink)
+                ? `<div class="p-6 bg-obsidian flex items-center justify-center min-h-[280px]">
+                        <blockquote class="twitter-tweet" data-theme="dark" data-dnt="true">
+                            <a href="${meme.xUrl.replace('x.com', 'twitter.com')}">Loading X post...</a>
+                        </blockquote>
+                   </div>`
+                : renderMemeVisual(meme, true);
+
             content.innerHTML = `
-                ${renderMemeVisual(meme, true)}
+                ${embedFallback}
                 <div class="p-6 bg-cardbg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <p class="text-base font-bold text-gold-bright">${meme.title || meme.handle}</p>
@@ -821,65 +830,17 @@
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-        }
 
-        function renderAnalytics() {
-            const totalMemes = memes.length;
-            const totalViews = memes.reduce((sum, m) => sum + (m.views || 0), 0);
-            const totalLikes = memes.reduce((sum, m) => sum + (m.likes || 0), 0);
-
-            document.getElementById('statTotalMemes').textContent = totalMemes;
-            document.getElementById('statTotalViews').textContent = totalViews;
-            document.getElementById('statTotalLikes').textContent = totalLikes;
-
-            const topMeme = [...memes].sort((a, b) => ((b.views || 0) + (b.likes || 0) * 2) - ((a.views || 0) + (a.likes || 0) * 2))[0];
-            if (topMeme) {
-                document.getElementById('statTopMemeTitle').textContent = topMeme.title || (topMeme.caption || '').slice(0, 28) || topMeme.handle;
-                document.getElementById('statTopMemeMeta').textContent = `${topMeme.views || 0} views • ${topMeme.likes || 0} likes`;
-            } else {
-                document.getElementById('statTopMemeTitle').textContent = 'No memes yet';
-                document.getElementById('statTopMemeMeta').textContent = 'Upload a meme to track';
-            }
-
-            const cats = ['Relatable', 'Desi/Family Friendly', 'Classic', 'Tech/Work'];
-            const catViews = cats.map(c => ({
-                name: c,
-                views: memes.filter(m => m.category === c).reduce((s, m) => s + (m.views || 0), 0),
-                count: memes.filter(m => m.category === c).length
-            }));
-            const maxViews = Math.max(1, ...catViews.map(c => c.views));
-
-            document.getElementById('categoryChart').innerHTML = catViews.map((c, idx) => {
-                const pct = Math.round((c.views / maxViews) * 100);
-                const barColor = idx % 2 === 0
-                    ? 'bg-gradient-to-r from-gold-dim to-gold-bright'
-                    : 'bg-gradient-to-r from-crimson-dark to-crimson-bright';
-                return `
-                    <div>
-                        <div class="flex items-center justify-between text-xs mb-1.5">
-                            <span class="font-semibold text-neutral-200">${c.name} <span class="text-neutral-500">(${c.count})</span></span>
-                            <span class="text-gold-bright font-bold">${c.views} views</span>
-                        </div>
-                        <div class="w-full h-3 bg-obsidian rounded-full overflow-hidden border border-gold/20">
-                            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            const logEl = document.getElementById('activityLogList');
-            if (activityLog.length === 0) {
-                logEl.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">No activity recorded yet.</p>`;
-            } else {
-                logEl.innerHTML = activityLog.map(item => `
-                    <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-obsidian border border-gold/15 text-xs">
-                        <div>
-                            <p class="text-neutral-200 font-medium">${item.action}</p>
-                            <p class="text-[10px] text-neutral-500 mt-0.5">${item.device}</p>
-                        </div>
-                        <span class="shrink-0 text-[10px] text-gold/80 font-mono">${item.date} ${item.time}</span>
-                    </div>
-                `).join('');
+            if (!meme.imageUrl && hasValidXLink) {
+                if (window.twttr && window.twttr.widgets) {
+                    window.twttr.widgets.load(content);
+                } else if (!document.getElementById('x-widgets-js')) {
+                    const s = document.createElement('script');
+                    s.id = 'x-widgets-js';
+                    s.src = 'https://platform.twitter.com/widgets.js';
+                    s.async = true;
+                    document.body.appendChild(s);
+                }
             }
         }
 
