@@ -1,121 +1,130 @@
 """
 The Mund Memes (themundmemes.org) - Automated X Bookmarks Sync Bot
 -----------------------------------------------------------------
-Uses `twikit` (free, no paid X API needed) to fetch bookmarks from
-@ShreeanshM74571 and write them directly into `memes.json`.
-
-Setup (run once):
-    pip install twikit
-    Save your X cookies as `cookies.json` (using a browser extension
-    like "Cookie-Editor" while logged into X as @ShreeanshM74571).
-
-Run manually or via GitHub Actions every 30 minutes:
-    python sync_bookmarks_bot.py
+Loads your X cookies (supports plain JSON or password-encrypted exports),
+extracts `auth_token` and `ct0`, and fetches your latest @ShreeanshM74571
+bookmarks directly from X's Bookmarks GraphQL endpoint into `memes.json`.
 """
 
-import asyncio
 import json
 import os
+import urllib.parse
 from datetime import datetime
-from twikit import Client
+import requests
 
 # Configuration
 COOKIES_FILE = "cookies.json"
-COOKIES_PASSWORD = os.environ.get("COOKIES_PASSWORD", "")  # Optional password for encrypted cookie exports
+COOKIES_PASSWORD = os.environ.get("COOKIES_PASSWORD", "")
 OUTPUT_FILE = "memes.json"
 DEFAULT_HANDLE = "@ShreeanshM74571"
-MAX_BOOKMARKS = 40  # Number of recent bookmarks to pull per run
+MAX_BOOKMARKS = 40
+
+# Public X web bearer token used by x.com itself
+X_BEARER_TOKEN = (
+    "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs"
+    "%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
+)
+
+# X Web Bookmarks GraphQL endpoint (may rotate periodically)
+BOOKMARKS_URL = "https://x.com/i/api/graphql/uzboyXSHSJrR-m2j-J7YrQ/Bookmarks"
 
 
-def load_cookies_smart(client: Client, cookies_path: str, password: str = ""):
-    """Load plain JSON cookies, or decrypt basic password-protected cookie exports if needed."""
+def load_cookies_dict(cookies_path: str, password: str = "") -> dict:
+    """Load plain or AES-encrypted cookies.json and return a {name: value} dict."""
     with open(cookies_path, "r", encoding="utf-8") as f:
         raw = f.read().strip()
 
-    # Try standard plain JSON first
+    parsed = None
     try:
-        data = json.loads(raw)
-        if isinstance(data, (dict, list)):
-            client.load_cookies(cookies_path)
-            return
+        parsed = json.loads(raw)
     except json.JSONDecodeError:
         pass
 
-    if not password:
-        raise ValueError(
-            "cookies.json is encrypted or invalid JSON, and COOKIES_PASSWORD is not set. "
-            "Add COOKIES_PASSWORD to your environment / GitHub Secrets."
-        )
-
-    # Attempt decryption for common CryptoJS / AES-encrypted cookie manager exports
-    try:
+    if parsed is None:
+        if not password:
+            raise ValueError(
+                "cookies.json is encrypted or invalid JSON, and COOKIES_PASSWORD is not set."
+            )
         import base64
         import hashlib
         from Crypto.Cipher import AES
         from Crypto.Util.Padding import unpad
 
         encrypted = base64.b64decode(raw)
-        if encrypted.startswith(b"Salted__"):
-            salt = encrypted[8:16]
-            ciphertext = encrypted[16:]
-            # OpenSSL EVP_BytesToKey (MD5) key/IV derivation used by CryptoJS
-            d = d_i = b""
-            while len(d) < 48:
-                d_i = hashlib.md5(d_i + password.encode("utf-8") + salt).digest()
-                d += d_i
-            key, iv = d[:32], d[32:48]
-            cipher = AES.new(key, AES.MODE_CBC, iv)
-            decrypted_text = unpad(cipher.decrypt(ciphertext), AES.block_size).decode("utf-8")
-            parsed = json.loads(decrypted_text)
-            with open(cookies_path, "w", encoding="utf-8") as out:
-                json.dump(parsed, out)
-            client.load_cookies(cookies_path)
-            return
-    except ImportError:
-        raise RuntimeError(
-            "Encrypted cookies detected. Install pycryptodome (`pip install pycryptodome`) "
-            "or export plain unencrypted JSON using Cookie-Editor."
-        )
-    except Exception as dec_err:
-        raise RuntimeError(
-            f"Could not decrypt {cookies_path} with the provided COOKIES_PASSWORD: {dec_err}. "
-            "Tip: Exporting plain unencrypted JSON with Cookie-Editor is the most reliable option."
-        )
+        if not encrypted.startswith(b"Salted__"):
+            raise RuntimeError("Unsupported encrypted cookie format.")
+        salt = encrypted[8:16]
+        ciphertext = encrypted[16:]
+        d = d_i = b""
+        while len(d) < 48:
+            d_i = hashlib.md5(d_i + password.encode("utf-8") + salt).digest()
+            d += d_i
+        key, iv = d[:32], d[32:48]
+        cipher = AES.new(key, AES.MODE_CBC, iv)
+        decrypted = unpad(cipher.decrypt(ciphertext), AES.block_size).decode("utf-8")
+        parsed = json.loads(decrypted)
+
+    # Normalize Cookie-Editor list format or plain dict format
+    cookie_dict = {}
+    if isinstance(parsed, list):
+        for item in parsed:
+            if isinstance(item, dict) and "name" in item and "value" in item:
+                cookie_dict[item["name"]] = str(item["value"])
+    elif isinstance(parsed, dict):
+        cookie_dict = {k: str(v) for k, v in parsed.items()}
+
+    return cookie_dict
 
 
 def load_existing_memes() -> list:
-    """Load existing memes.json so we don't duplicate or wipe old entries."""
     if not os.path.exists(OUTPUT_FILE):
         return []
     try:
         with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
             return data if isinstance(data, list) else []
-    except (json.JSONDecodeError, OSError) as err:
-        print(f"[Warn] Could not read {OUTPUT_FILE}: {err}")
+    except (json.JSONDecodeError, OSError):
         return []
 
 
-def extract_image_url(tweet) -> str | None:
-    """Grab the first photo/media URL from a tweet if one exists."""
-    try:
-        media_list = getattr(tweet, "media", None) or []
-        for m in media_list:
-            url = getattr(m, "media_url", None) or getattr(m, "url", None)
-            if url:
-                return url
-    except Exception:
-        pass
-    return None
+def extract_tweets_from_graphql(payload: dict) -> list:
+    """Walk the Bookmarks GraphQL response and pull out tweet objects."""
+    results = []
+    instructions = (
+        payload.get("data", {})
+        .get("bookmark_timeline_v2", {})
+        .get("timeline", {})
+        .get("instructions", [])
+    )
+    for inst in instructions:
+        for entry in inst.get("entries", []):
+            content = entry.get("content", {})
+            item_content = content.get("itemContent", {})
+            tweet_result = item_content.get("tweet_results", {}).get("result", {})
+            if tweet_result.get("__typename") == "TweetWithVisibilityResults":
+                tweet_result = tweet_result.get("tweet", {})
+            if tweet_result and "legacy" in tweet_result:
+                results.append(tweet_result)
+    return results
 
 
-def map_tweet_to_meme(tweet) -> dict:
-    """Convert a twikit Tweet object into The Mund Memes JSON format."""
-    user = getattr(tweet, "user", None)
-    screen_name = getattr(user, "screen_name", "ShreeanshM74571")
-    author_name = getattr(user, "name", screen_name)
-    text = (getattr(tweet, "text", "") or "").strip()
-    tweet_id = str(getattr(tweet, "id", int(datetime.now().timestamp())))
+def map_tweet_to_meme(tweet_obj: dict) -> dict:
+    legacy = tweet_obj.get("legacy", {})
+    user_legacy = (
+        tweet_obj.get("core", {})
+        .get("user_results", {})
+        .get("result", {})
+        .get("legacy", {})
+    )
+    screen_name = user_legacy.get("screen_name", "ShreeanshM74571")
+    author_name = user_legacy.get("name", screen_name)
+    tweet_id = str(tweet_obj.get("rest_id") or legacy.get("id_str", int(datetime.now().timestamp())))
+    text = (legacy.get("full_text") or "").strip()
+
+    image_url = None
+    media = legacy.get("extended_entities", {}).get("media") or legacy.get("entities", {}).get("media") or []
+    if media:
+        image_url = media[0].get("media_url_https") or media[0].get("media_url")
 
     return {
         "id": f"x_{tweet_id}",
@@ -128,52 +137,95 @@ def map_tweet_to_meme(tweet) -> dict:
         "views": 0,
         "likes": 0,
         "theme": "crimson",
-        "imageUrl": extract_image_url(tweet),
+        "imageUrl": image_url,
         "xUrl": f"https://x.com/{screen_name}/status/{tweet_id}",
     }
 
 
-async def sync_bookmarks():
-    """Authenticate with cookies, fetch bookmarks, and update memes.json."""
+def sync_bookmarks():
     if not os.path.exists(COOKIES_FILE):
-        print(
-            f"[Error] '{COOKIES_FILE}' not found. Export your X cookies "
-            "as JSON and save them to cookies.json first."
-        )
+        print(f"[Error] '{COOKIES_FILE}' not found.")
         return
 
-    client = Client("en-US")
     try:
-        load_cookies_smart(client, COOKIES_FILE, COOKIES_PASSWORD)
-        print(f"[Info] Fetching latest {MAX_BOOKMARKS} bookmarks...")
-        bookmarks = await client.get_bookmarks(count=MAX_BOOKMARKS)
+        cookies = load_cookies_dict(COOKIES_FILE, COOKIES_PASSWORD)
     except Exception as err:
-        print(f"[Error] Failed to fetch bookmarks from X: {err}")
+        print(f"[Error] Failed to load cookies: {err}")
+        return
+
+    auth_token = cookies.get("auth_token")
+    ct0 = cookies.get("ct0")
+    if not auth_token or not ct0:
+        print("[Error] cookies.json is missing 'auth_token' or 'ct0'. Make sure you exported cookies while logged into x.com.")
+        return
+
+    variables = {
+        "count": MAX_BOOKMARKS,
+        "includePromotedContent": False,
+    }
+    features = {
+        "graphql_timeline_v2_bookmark_timeline": True,
+        "responsive_web_graphql_exclude_directive_enabled": True,
+        "verified_phone_label_enabled": False,
+        "responsive_web_graphql_timeline_navigation_enabled": True,
+        "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
+        "tweetypie_unmention_optimization_enabled": True,
+        "responsive_web_edit_tweet_api_enabled": True,
+        "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+        "view_counts_everywhere_api_enabled": True,
+        "longform_notetweets_consumption_enabled": True,
+        "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+        "responsive_web_twitter_article_tweet_consumption_enabled": True,
+        "freedom_of_speech_not_reach_fetch_enabled": True,
+        "standardized_nudges_misinfo": True,
+        "responsive_web_enhance_cards_enabled": False,
+    }
+
+    url = (
+        f"{BOOKMARKS_URL}?variables={urllib.parse.quote(json.dumps(variables))}"
+        f"&features={urllib.parse.quote(json.dumps(features))}"
+    )
+    headers = {
+        "authorization": X_BEARER_TOKEN,
+        "x-csrf-token": ct0,
+        "x-twitter-auth-type": "OAuth2Session",
+        "x-twitter-active-user": "yes",
+        "user-agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+        ),
+    }
+
+    print(f"[Info] Fetching latest {MAX_BOOKMARKS} bookmarks directly from X...")
+    resp = requests.get(url, headers=headers, cookies=cookies, timeout=30)
+    if resp.status_code != 200:
+        print(f"[Error] X returned HTTP {resp.status_code}: {resp.text[:300]}")
+        return
+
+    try:
+        tweets = extract_tweets_from_graphql(resp.json())
+    except Exception as err:
+        print(f"[Error] Could not parse X response: {err}")
         return
 
     existing = load_existing_memes()
     existing_ids = {item.get("id") for item in existing}
-
     new_items = []
-    for tweet in bookmarks:
-        meme = map_tweet_to_meme(tweet)
+    for t in tweets:
+        meme = map_tweet_to_meme(t)
         if meme["id"] not in existing_ids:
             new_items.append(meme)
             existing_ids.add(meme["id"])
 
     if not new_items:
-        print("[Info] No new bookmarks found. memes.json is already up to date.")
+        print(f"[Info] Found {len(tweets)} bookmark(s), 0 new. memes.json is up to date.")
         return
 
-    # Put newest bookmarks at the top
     updated = new_items + existing
-    try:
-        with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-            json.dump(updated, f, indent=2, ensure_ascii=False)
-        print(f"[Success] Added {len(new_items)} new meme(s) to {OUTPUT_FILE}!")
-    except OSError as err:
-        print(f"[Error] Could not write {OUTPUT_FILE}: {err}")
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        json.dump(updated, f, indent=2, ensure_ascii=False)
+    print(f"[Success] Added {len(new_items)} new meme(s) to {OUTPUT_FILE}!")
 
 
 if __name__ == "__main__":
-    asyncio.run(sync_bookmarks())
+    sync_bookmarks()
