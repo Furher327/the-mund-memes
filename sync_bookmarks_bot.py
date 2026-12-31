@@ -8,25 +8,39 @@ bookmarks directly from X's Bookmarks GraphQL endpoint into `memes.json`.
 
 import json
 import os
+import re
 import urllib.parse
 from datetime import datetime
 import requests
 
 # Configuration
-COOKIES_FILE = "cookies.json"
-COOKIES_PASSWORD = os.environ.get("COOKIES_PASSWORD", "")
-OUTPUT_FILE = "memes.json"
-DEFAULT_HANDLE = "@ShreeanshM74571"
-MAX_BOOKMARKS = 40
-
-# Public X web bearer token used by x.com itself
-X_BEARER_TOKEN = (
-    "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs"
-    "%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
-)
-
-# X Web Bookmarks GraphQL endpoint (may rotate periodically)
+# X Web Bookmarks GraphQL endpoint (fallback if auto-discovery fails)
 BOOKMARKS_URL = "https://x.com/i/api/graphql/uzboyXSHSJrR-m2j-J7YrQ/Bookmarks"
+
+
+def discover_bookmarks_url(headers: dict, cookies: dict) -> str:
+    """Auto-discover X's current Bookmarks GraphQL queryId from x.com's JS bundle."""
+    try:
+        home_resp = requests.get("https://x.com/home", headers=headers, cookies=cookies, timeout=20)
+        if home_resp.status_code != 200:
+            return BOOKMARKS_URL
+        js_urls = re.findall(
+            r"https://abs\.twimg\.com/responsive-web/client-web/main\.[a-zA-Z0-9]+\.js",
+            home_resp.text,
+        )
+        for js_url in dict.fromkeys(js_urls):
+            js_resp = requests.get(js_url, timeout=20)
+            if js_resp.status_code != 200:
+                continue
+            match = re.search(
+                r'queryId:"([a-zA-Z0-9_-]+)",operationName:"Bookmarks"',
+                js_resp.text,
+            )
+            if match:
+                return f"https://x.com/i/api/graphql/{match.group(1)}/Bookmarks"
+    except Exception:
+        pass
+    return BOOKMARKS_URL
 
 
 def load_cookies_dict(cookies_path: str, password: str = "") -> dict:
@@ -195,6 +209,12 @@ def sync_bookmarks():
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
         ),
     }
+
+    active_url = discover_bookmarks_url(headers, cookies)
+    url = (
+        f"{active_url}?variables={urllib.parse.quote(json.dumps(variables))}"
+        f"&features={urllib.parse.quote(json.dumps(features))}"
+    )
 
     print(f"[Info] Fetching latest {MAX_BOOKMARKS} bookmarks directly from X...")
     resp = requests.get(url, headers=headers, cookies=cookies, timeout=30)
