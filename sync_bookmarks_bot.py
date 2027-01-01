@@ -233,7 +233,7 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
                 if val:
                     next_cursor = val
 
-            # Match any tweet object containing legacy + rest_id (or wrapped tweet)
+            # Match any tweet object containing tweet_results
             if "tweet_results" in obj and isinstance(obj["tweet_results"], dict):
                 result = obj["tweet_results"].get("result")
                 meme = map_tweet_to_meme(result)
@@ -242,6 +242,14 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
                     memes.append(meme)
                     return
 
+            for v in obj.values():
+                extract_from_node(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                extract_from_node(item)
+
+    extract_from_node(instructions)
+    return memes, next_cursor
             for v in obj.values():
                 extract_from_node(v)
         elif isinstance(obj, list):
