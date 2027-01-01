@@ -63,6 +63,12 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
+        <button id="randomBtn" type="button" title="Random Meme" aria-label="Open a random meme"
+          class="text-[11px] uppercase tracking-[0.12em] px-3 py-1.5 rounded-full gold-border text-gold hover:bg-gold/15 transition flex items-center gap-1.5">
+          <span class="text-sm leading-none">🎲</span>
+          <span class="hidden sm:inline">Random</span>
+        </button>
+
         <button id="spookToggle" type="button"
           class="text-[11px] uppercase tracking-[0.12em] px-3 py-1.5 rounded-full gold-border text-gold hover:bg-gold/10 transition">
           Spook: ON
@@ -91,7 +97,7 @@
 
     <!-- Toolbar -->
     <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 flex-wrap">
         <span class="text-[11px] uppercase tracking-[0.14em] px-3 py-1.5 rounded-full bg-surface gold-border text-gold">
           DIABOLICAL MEMES
         </span>
@@ -112,13 +118,9 @@
       <p class="text-sm text-neutral-500 tracking-wide">No matching memes found.</p>
     </div>
 
-    <!-- Pagination -->
-    <div id="loadMoreWrap" class="hidden flex justify-center mt-12">
-      <button id="loadMoreBtn" type="button"
-        class="px-7 py-2.5 rounded-full bg-gold text-black text-xs uppercase tracking-[0.14em] font-medium hover:bg-goldLight transition shadow-[0_0_20px_rgba(212,175,55,0.2)]">
-        Load More Memes
-      </button>
-    </div>
+    <!-- Numbered Pagination -->
+    <nav id="paginationBar" aria-label="Meme pages"
+      class="hidden mt-12 flex flex-wrap items-center justify-center gap-2"></nav>
   </main>
 
   <!-- Footer -->
@@ -155,7 +157,7 @@
     </div>
   </div>
 
-  <!-- 15% Probability Spook Overlay -->
+  <!-- 1% Probability Spook Overlay -->
   <div id="spookOverlay"
     class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center cursor-pointer select-none">
     <div class="spook-pop text-center">
@@ -167,23 +169,23 @@
 
   <script>
     const PAGE_SIZE = 24;
-    const SPOOK_PROBABILITY = 0.15;
+    const SPOOK_PROBABILITY = 0.01;
     const STORAGE_KEY = 'shreeansh_memes_cache_v4';
 
     window.allMemes = [];
     window.filteredMemes = [];
-    let visibleCount = PAGE_SIZE;
+    let currentPage = 1;
     let spookEnabled = true;
     let spookTimer = null;
 
     const memeGrid = document.getElementById('memeGrid');
     const memeCount = document.getElementById('memeCount');
     const emptyState = document.getElementById('emptyState');
-    const loadMoreWrap = document.getElementById('loadMoreWrap');
-    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const paginationBar = document.getElementById('paginationBar');
     const searchInput = document.getElementById('searchInput');
     const jsonImport = document.getElementById('jsonImport');
     const spookToggle = document.getElementById('spookToggle');
+    const randomBtn = document.getElementById('randomBtn');
 
     const lightbox = document.getElementById('lightbox');
     const lbTitle = document.getElementById('lbTitle');
@@ -262,13 +264,90 @@
       }));
     }
 
+    function getTotalPages() {
+      return Math.max(1, Math.ceil(window.filteredMemes.length / PAGE_SIZE));
+    }
+
+    function goToPage(page) {
+      const totalPages = getTotalPages();
+      currentPage = Math.min(Math.max(1, page), totalPages);
+      renderGrid();
+      memeGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderPagination() {
+      const totalPages = getTotalPages();
+      paginationBar.innerHTML = '';
+      if (window.filteredMemes.length <= PAGE_SIZE) {
+        paginationBar.classList.add('hidden');
+        return;
+      }
+      paginationBar.classList.remove('hidden');
+
+      const makeBtn = (label, targetPage, disabled, active) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = label;
+        btn.disabled = disabled;
+        btn.className = active
+          ? 'px-3.5 py-2 rounded-full bg-gold text-black text-xs font-medium min-w-[36px]'
+          : disabled
+            ? 'px-3.5 py-2 rounded-full gold-border text-neutral-600 text-xs cursor-not-allowed min-w-[36px]'
+            : 'px-3.5 py-2 rounded-full gold-border text-gold text-xs hover:bg-gold/15 transition min-w-[36px]';
+        if (!disabled && !active) {
+          btn.addEventListener('click', () => goToPage(targetPage));
+        }
+        return btn;
+      };
+
+      paginationBar.appendChild(makeBtn('Prev', currentPage - 1, currentPage === 1, false));
+
+      const windowSize = 2;
+      const start = Math.max(1, currentPage - windowSize);
+      const end = Math.min(totalPages, currentPage + windowSize);
+
+      if (start > 1) {
+        paginationBar.appendChild(makeBtn('1', 1, false, currentPage === 1));
+        if (start > 2) {
+          const dots = document.createElement('span');
+          dots.textContent = '…';
+          dots.className = 'px-1 text-neutral-500 text-xs';
+          paginationBar.appendChild(dots);
+        }
+      }
+
+      for (let p = start; p <= end; p++) {
+        paginationBar.appendChild(makeBtn(String(p), p, false, p === currentPage));
+      }
+
+      if (end < totalPages) {
+        if (end < totalPages - 1) {
+          const dots = document.createElement('span');
+          dots.textContent = '…';
+          dots.className = 'px-1 text-neutral-500 text-xs';
+          paginationBar.appendChild(dots);
+        }
+        paginationBar.appendChild(makeBtn(String(totalPages), totalPages, false, currentPage === totalPages));
+      }
+
+      paginationBar.appendChild(makeBtn('Next', currentPage + 1, currentPage === totalPages, false));
+    }
+
     function renderGrid() {
-      const slice = window.filteredMemes.slice(0, visibleCount);
+      const totalPages = getTotalPages();
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const slice = window.filteredMemes.slice(startIdx, startIdx + PAGE_SIZE);
       memeGrid.innerHTML = '';
 
-      memeCount.textContent = `${window.filteredMemes.length} ${window.filteredMemes.length === 1 ? 'item' : 'items'}`;
+      const itemLabel = window.filteredMemes.length === 1 ? 'item' : 'items';
+      memeCount.textContent =
+        window.filteredMemes.length > PAGE_SIZE
+          ? `${window.filteredMemes.length} ${itemLabel} · Page ${currentPage} of ${totalPages}`
+          : `${window.filteredMemes.length} ${itemLabel}`;
+
       emptyState.classList.toggle('hidden', window.filteredMemes.length > 0);
-      loadMoreWrap.classList.toggle('hidden', visibleCount >= window.filteredMemes.length);
 
       const frag = document.createDocumentFragment();
       slice.forEach((meme) => {
@@ -315,6 +394,7 @@
       });
 
       memeGrid.appendChild(frag);
+      renderPagination();
     }
 
     function openLightbox(meme) {
@@ -351,7 +431,7 @@
             m.caption.toLowerCase().includes(q)
           )
         : [...window.allMemes];
-      visibleCount = PAGE_SIZE;
+      currentPage = 1;
       renderGrid();
     }
 
@@ -383,16 +463,17 @@
         }
       }
       window.filteredMemes = [...window.allMemes];
+      currentPage = 1;
       renderGrid();
     }
 
     searchInput.addEventListener('input', applyFilter);
 
-    loadMoreBtn.addEventListener('click', () => {
-      maybeTriggerSpook(() => {
-        visibleCount += PAGE_SIZE;
-        renderGrid();
-      });
+    randomBtn.addEventListener('click', () => {
+      const pool = window.filteredMemes.length ? window.filteredMemes : window.allMemes;
+      if (!pool.length) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      maybeTriggerSpook(() => openLightbox(pick));
     });
 
     spookToggle.addEventListener('click', () => {
