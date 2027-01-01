@@ -108,7 +108,7 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
     if not rest_id:
         return None
 
-    # Handle
+    # 1. Handle
     user_result = tweet_result.get("core", {}).get("user_results", {}).get("result", {}) or {}
     screen_name = (
         user_result.get("core", {}).get("screen_name")
@@ -117,38 +117,51 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
     )
     handle = f"@{screen_name}"
 
-    # Caption
-    note_text = (
-        tweet_result.get("note_tweet", {})
-        .get("note_tweet_results", {})
-        .get("result", {})
-        .get("text", "")
-    )
-    quoted_result = tweet_result.get("quoted_status_result", {}).get("result", {}) or {}
-    if quoted_result.get("__typename") == "TweetWithVisibilityResults":
-        quoted_result = quoted_result.get("tweet", {}) or {}
-    quoted_legacy = quoted_result.get("legacy", {}) or {}
-
-    raw_text = note_text or legacy.get("full_text") or quoted_legacy.get("full_text") or ""
-    clean_text = re.sub(r"https://t\.co/\S+$", "", raw_text).strip()
-
-    # Media URL (main tweet first, then quoted tweet)
-    def find_media_url(leg: dict[str, Any]) -> str | None:
-        media_list = (
-            leg.get("extended_entities", {}).get("media")
-            or leg.get("entities", {}).get("media")
-            or []
-        )
-        for m in media_list:
-            url = m.get("media_url_https") or m.get("media_url")
-            if url:
-                return url
+    # 2. Helper: recursively search for the first matching key's non-empty value
+    def find_first(obj: Any, keys: tuple[str, ...]) -> Any:
+        if isinstance(obj, dict):
+            for k in keys:
+                val = obj.get(k)
+                if val not in (None, "", [], {}):
+                    return val
+            for v in obj.values():
+                found = find_first(v, keys)
+                if found not in (None, "", [], {}):
+                    return found
+        elif isinstance(obj, list):
+            for item in obj:
+                found = find_first(item, keys)
+                if found not in (None, "", [], {}):
+                    return found
         return None
 
-    image_url = find_media_url(legacy) or find_media_url(quoted_legacy)
+    # 3. Helper: recursively find the first pbs.twimg.com image URL
+    def find_image_url(obj: Any) -> str | None:
+        if isinstance(obj, dict):
+            for k in ("media_url_https", "media_url", "original_img_url", "image_url"):
+                val = obj.get(k)
+                if isinstance(val, str) and "pbs.twimg.com" in val:
+                    return val
+            for v in obj.values():
+                found = find_image_url(v)
+                if found:
+                    return found
+        elif isinstance(obj, list):
+            for item in obj:
+                found = find_image_url(item)
+                if found:
+                    return found
+        return None
 
-    created_at = legacy.get("created_at", "")
+    raw_text = str(find_first(tweet_result, ("full_text", "text")) or "")
+    clean_text = re.sub(r"https://t\.co/\S+$", "", raw_text).strip()
+
+    image_url = find_image_url(tweet_result)
+
+    created_at = str(find_first(tweet_result, ("created_at",)) or "")
     time_label = created_at[4:16].strip() if len(created_at) >= 16 else "Synced"
+    likes_val = find_first(tweet_result, ("favorite_count", "like_count")) or 0
+
     title_preview = (
         (clean_text[:45] + "…")
         if len(clean_text) > 45
@@ -167,7 +180,7 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
         "time": time_label,
         "category": "DIABOLICAL MEMES",
         "views": 0,
-        "likes": int(legacy.get("favorite_count") or 0),
+        "likes": int(likes_val) if str(likes_val).isdigit() else 0,
         "theme": theme,
         "imageUrl": image_url,
         "xUrl": f"https://x.com/{screen_name}/status/{rest_id}",
