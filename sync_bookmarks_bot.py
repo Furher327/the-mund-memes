@@ -205,32 +205,51 @@ def fetch_bookmarks_page(session: requests.Session, cursor: str | None = None) -
 
 def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], str | None]:
     data = payload.get("data", {}) or {}
-    log(f"API data keys: {list(data.keys())}")
-
-    # 1. Try known paths first
     instructions = (
-        data.get("bookmark_timeline_v2", {}).get("timeline", {}).get("instructions")
-        or data.get("bookmark_timeline", {}).get("timeline", {}).get("instructions")
-        or data.get("timeline", {}).get("instructions")
+        data.get("bookmark_timeline_v2", {}).get("timeline", {}).get("instructions", [])
         or []
     )
+    log(f"Found {len(instructions)} timeline instruction(s).")
 
-    # 2. Fallback: find any nested list named "instructions"
-    if not instructions:
-        def find_instructions(obj: Any) -> list[Any]:
-            if isinstance(obj, dict):
-                if isinstance(obj.get("instructions"), list):
-                    return obj["instructions"]
-                for v in obj.values():
-                    found = find_instructions(v)
-                    if found:
-                        return found
-            elif isinstance(obj, list):
-                for item in obj:
-                    found = find_instructions(item)
-                    if found:
-                        return found
-            return []
+    # Debug: show what the instruction looks like
+    for i, instr in enumerate(instructions):
+        entries = instr.get("entries", []) if isinstance(instr, dict) else []
+        log(f"Instruction {i}: type={instr.get('type')}, entries={len(entries)}")
+        if entries:
+            first = entries[0]
+            log(f"Sample entryId={first.get('entryId')}, content keys={list((first.get('content') or {}).keys())}")
+
+    memes: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    next_cursor: str | None = None
+
+    def extract_from_node(obj: Any) -> None:
+        nonlocal next_cursor
+        if isinstance(obj, dict):
+            # Capture bottom cursor for pagination
+            entry_id = str(obj.get("entryId", ""))
+            if entry_id.startswith("cursor-bottom-"):
+                val = (obj.get("content") or {}).get("value")
+                if val:
+                    next_cursor = val
+
+            # Match any tweet object containing legacy + rest_id (or wrapped tweet)
+            if "tweet_results" in obj and isinstance(obj["tweet_results"], dict):
+                result = obj["tweet_results"].get("result")
+                meme = map_tweet_to_meme(result)
+                if meme and meme["id"] not in seen_ids:
+                    seen_ids.add(meme["id"])
+                    memes.append(meme)
+                    return
+
+            for v in obj.values():
+                extract_from_node(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                extract_from_node(item)
+
+    extract_from_node(instructions)
+    return memes, next_cursor
 
         instructions = find_instructions(data)
 
