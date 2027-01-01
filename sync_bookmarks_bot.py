@@ -204,17 +204,44 @@ def fetch_bookmarks_page(session: requests.Session, cursor: str | None = None) -
 
 
 def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], str | None]:
+    data = payload.get("data", {}) or {}
+    log(f"API data keys: {list(data.keys())}")
+
+    # 1. Try known paths first
     instructions = (
-        payload.get("data", {})
-        .get("bookmark_timeline_v2", {})
-        .get("timeline", {})
-        .get("instructions", [])
+        data.get("bookmark_timeline_v2", {}).get("timeline", {}).get("instructions")
+        or data.get("bookmark_timeline", {}).get("timeline", {}).get("instructions")
+        or data.get("timeline", {}).get("instructions")
+        or []
     )
+
+    # 2. Fallback: find any nested list named "instructions"
+    if not instructions:
+        def find_instructions(obj: Any) -> list[Any]:
+            if isinstance(obj, dict):
+                if isinstance(obj.get("instructions"), list):
+                    return obj["instructions"]
+                for v in obj.values():
+                    found = find_instructions(v)
+                    if found:
+                        return found
+            elif isinstance(obj, list):
+                for item in obj:
+                    found = find_instructions(item)
+                    if found:
+                        return found
+            return []
+
+        instructions = find_instructions(data)
+
+    log(f"Found {len(instructions)} timeline instruction(s).")
 
     memes: list[dict[str, Any]] = []
     next_cursor: str | None = None
 
     for instr in instructions:
+        if not isinstance(instr, dict):
+            continue
         if instr.get("type") != "TimelineAddEntries":
             continue
         for entry in instr.get("entries", []):
