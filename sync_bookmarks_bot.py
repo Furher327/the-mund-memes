@@ -22,35 +22,9 @@ X_BEARER_TOKEN = (
     "%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
 )
 
-# Reads from GitHub Secret X_BOOKMARKS_QUERY_ID (or uses the fallback below)
-BOOKMARKS_QUERY_ID = os.getenv("X_BOOKMARKS_QUERY_ID", "").strip() or "tmd4ifV8RHltGBjMhsj-jw"
-BOOKMARKS_URL = f"https://x.com/i/api/graphql/{BOOKMARKS_QUERY_ID}/Bookmarks"
-
-GRAPHQL_FEATURES = {
-    "graphql_timeline_v2_bookmark_timeline": True,
-    "rweb_tipjar_consumption_enabled": True,
-    "responsive_web_graphql_exclude_directive_enabled": True,
-    "verified_phone_label_enabled": False,
-    "creator_subscriptions_tweet_preview_api_enabled": True,
-    "responsive_web_graphql_timeline_navigation_enabled": True,
-    "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
-    "communities_web_enable_tweet_community_results_enabled": True,
-    "c9s_tweet_anatomy_moderator_badge_enabled": True,
-    "articles_preview_enabled": True,
-    "responsive_web_edit_tweet_api_enabled": True,
-    "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
-    "view_counts_everywhere_api_enabled": True,
-    "longform_notetweets_consumption_enabled": True,
-    "responsive_web_twitter_article_tweet_consumption_enabled": True,
-    "tweet_awards_web_tipping_enabled": False,
-    "freedom_of_speech_not_reach_fetch_enabled": True,
-    "standardized_nudges_misinfo": True,
-    "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
-    "rweb_video_timestamps_enabled": True,
-    "longform_notetweets_rich_text_read_enabled": True,
-    "longform_notetweets_inline_media_enabled": True,
-    "responsive_web_enhance_cards_enabled": False,
-}
+# Uses X_BOOKMARKS_QUERY_ID secret if set, otherwise falls back to your current live ID
+BOOKMARKS_QUERY_ID = os.getenv("X_BOOKMARKS_QUERY_ID", "").strip() or "eeBBrB2i_geJHTeK61GYxQ"
+BOOKMARKS_URL = f"https://x.com/i/api/graphql/{BOOKMARKS_QUERY_ID}/BookmarkTimeline"
 
 
 def log(msg: str) -> None:
@@ -156,7 +130,7 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
     raw_text = note_text or legacy.get("full_text") or quoted_legacy.get("full_text") or ""
     clean_text = re.sub(r"https://t\.co/\S+$", "", raw_text).strip()
 
-    # Media URL
+    # Media URL (main tweet first, then quoted tweet)
     def find_media_url(leg: dict[str, Any]) -> str | None:
         media_list = (
             leg.get("extended_entities", {}).get("media")
@@ -199,15 +173,27 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def fetch_bookmarks_page(session: requests.Session, cursor: str | None = None) -> dict[str, Any]:
-    variables: dict[str, Any] = {"count": 20, "includePromotedContent": False}
-    if cursor:
-        variables["cursor"] = cursor
+    variables: dict[str, Any] = {
+        "count": 20,
+        "cursor": cursor,
+        "__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentssupplementaryframeenabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider": True,
+        "__relay_internal__pv__replydownvoteenabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider": True,
+        "__relay_internal__pv__brandpartnerlabelenabledrelayprovider": False,
+        "__relay_internal__pv__brandpartnerreviewenabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestweetcomponentsmediavideochaptersfetchenabledrelayprovider": False,
+        "__relay_internal__pv__brandpartnertaggingenabledrelayprovider": False,
+        "__relay_internal__pv__composerv2enabledrelayprovider": False,
+        "__relay_internal__pv__xclientsfeaturestweetliveeventpostcontextliveeventpostcontextenabledrelayprovider": True,
+        "__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider": True,
+        "__relay_internal__pv__timelineuserbioautotranslationrelayprovider": True,
+    }
 
-    url = (
-        f"{BOOKMARKS_URL}"
-        f"?variables={quote(json.dumps(variables))}"
-        f"&features={quote(json.dumps(GRAPHQL_FEATURES))}"
-    )
+    url = f"{BOOKMARKS_URL}?variables={quote(json.dumps(variables))}"
 
     resp = session.get(url, timeout=30)
     if resp.status_code != 200:
