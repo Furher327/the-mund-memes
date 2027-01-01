@@ -15,7 +15,7 @@ import requests
 COOKIES_FILE = Path("cookies.json")
 OUTPUT_FILE = Path("memes.json")
 DEFAULT_HANDLE = "@Shreeansh"
-MAX_PAGES = 100       # 100 pages x 20 tweets = up to 2,000 bookmarks
+MAX_PAGES = 200       # 200 pages x 20 tweets = up to 4,000 bookmarks
 PAGE_DELAY_SEC = 1.5  # Pause between pages to avoid X rate limits
 
 # Public X web Bearer token
@@ -195,7 +195,6 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
 def fetch_bookmarks_page(session: requests.Session, cursor: str | None = None) -> dict[str, Any]:
     variables: dict[str, Any] = {
         "count": 20,
-        "cursor": cursor,
         "__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider": True,
         "__relay_internal__pv__xclientsfeaturestweetcomponentssupplementaryframeenabledrelayprovider": False,
         "__relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider": True,
@@ -212,6 +211,8 @@ def fetch_bookmarks_page(session: requests.Session, cursor: str | None = None) -
         "__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider": True,
         "__relay_internal__pv__timelineuserbioautotranslationrelayprovider": True,
     }
+    if cursor:
+        variables["cursor"] = cursor
 
     url = f"{BOOKMARKS_URL}?variables={quote(json.dumps(variables))}"
 
@@ -236,13 +237,16 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     memes: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     next_cursor: str | None = None
+    cursor_entries_seen: list[str] = []
 
     def extract_from_node(obj: Any) -> None:
         nonlocal next_cursor
         if isinstance(obj, dict):
-            # 1. Detect bottom cursor in any of X's formats
             entry_id = str(obj.get("entryId", ""))
             content = obj.get("content") if isinstance(obj.get("content"), dict) else {}
+
+            if "cursor" in entry_id.lower():
+                cursor_entries_seen.append(entry_id)
 
             if entry_id.startswith("cursor-bottom-"):
                 val = content.get("value") or (content.get("itemContent") or {}).get("value")
@@ -253,7 +257,6 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
             if cursor_type in ("Bottom", "ShowMore", "ShowMoreThreads") and obj.get("value"):
                 next_cursor = str(obj["value"])
 
-            # 2. Match any tweet object containing tweet_results
             if "tweet_results" in obj and isinstance(obj["tweet_results"], dict):
                 result = obj["tweet_results"].get("result")
                 meme = map_tweet_to_meme(result)
@@ -269,6 +272,10 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
                 extract_from_node(item)
 
     extract_from_node(instructions)
+
+    if not next_cursor:
+        log(f"DEBUG: No bottom cursor found. Cursor entryIds seen: {cursor_entries_seen}")
+
     return memes, next_cursor
 
 
@@ -283,12 +290,24 @@ def load_existing_memes(path: Path) -> list[dict[str, Any]]:
         return []
 
 
+def save_merged(existing: list[dict[str, Any]], fetched: list[dict[str, Any]]) -> int:
+    existing_ids = {str(item.get("id")) for item in existing if item.get("id")}
+    new_items = [m for m in fetched if m["id"] not in existing_ids]
+    merged = new_items + existing
+    OUTPUT_FILE.write_text(
+        json.dumps(merged, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return len(new_items)
+
+
 def main() -> None:
     log("Starting X bookmarks sync...")
     log(f"Using query ID: {BOOKMARKS_QUERY_ID[:6]}... (len={len(BOOKMARKS_QUERY_ID)})")
 
     cookies = load_cookies(COOKIES_FILE)
     session = build_session(cookies)
+    existing = load_existing_memes(OUTPUT_FILE)
 
     fetched: list[dict[str, Any]] = []
     seen_fetched: set[str] = set()
@@ -314,6 +333,9 @@ def main() -> None:
             f"({new_on_page} unique). Next cursor found: {bool(next_cursor)}."
         )
 
+        # Save progress after every page
+        save_merged(existing, fetched)
+
         if not page_memes or new_on_page == 0:
             log("No new tweets on this page; reached the end of bookmarks.")
             break
@@ -326,21 +348,12 @@ def main() -> None:
         cursor = next_cursor
         time.sleep(PAGE_DELAY_SEC)
 
-    existing = load_existing_memes(OUTPUT_FILE)
-    existing_ids = {str(item.get("id")) for item in existing if item.get("id")}
-
-    new_items = [m for m in fetched if m["id"] not in existing_ids]
-    merged = new_items + existing
-
-    OUTPUT_FILE.write_text(
-        json.dumps(merged, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
-
-    with_images = sum(1 for m in merged if m.get("imageUrl"))
+    added = save_merged(existing, fetched)
+    final_data = load_existing_memes(OUTPUT_FILE)
+    with_images = sum(1 for m in final_data if m.get("imageUrl"))
     log(
-        f"Done! Added {len(new_items)} new meme(s). "
-        f"Total saved in {OUTPUT_FILE}: {len(merged)} ({with_images} with image URLs)."
+        f"Done! Added {added} new meme(s). "
+        f"Total saved in {OUTPUT_FILE}: {len(final_data)} ({with_images} with image URLs)."
     )
 
 
