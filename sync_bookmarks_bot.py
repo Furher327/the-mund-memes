@@ -135,12 +135,17 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
                     return found
         return None
 
-    # 3. Helper: recursively find the first pbs.twimg.com image URL
+    # 3. Helper: recursively find the first real meme/media URL (skipping profile pics)
     def find_image_url(obj: Any) -> str | None:
         if isinstance(obj, dict):
             for k in ("media_url_https", "media_url", "original_img_url", "image_url"):
                 val = obj.get(k)
-                if isinstance(val, str) and "pbs.twimg.com" in val:
+                if (
+                    isinstance(val, str)
+                    and "pbs.twimg.com" in val
+                    and "profile_images" not in val
+                    and "profile_banners" not in val
+                ):
                     return val
             for v in obj.values():
                 found = find_image_url(v)
