@@ -135,29 +135,45 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
                     return found
         return None
 
-    # 3. Helper: recursively find the first real meme/media URL (skipping profile pics)
+   # 3. Helper: recursively find the first real meme/video thumbnail URL
     def find_image_url(obj: Any) -> str | None:
-        if isinstance(obj, dict):
-            for k in ("media_url_https", "media_url", "original_img_url", "image_url"):
-                val = obj.get(k)
-                if (
-                    isinstance(val, str)
-                    and "pbs.twimg.com" in val
-                    and "profile_images" not in val
-                    and "profile_banners" not in val
-                ):
-                    return val
-            for v in obj.values():
-                found = find_image_url(v)
-                if found:
-                    return found
-        elif isinstance(obj, list):
-            for item in obj:
-                found = find_image_url(item)
-                if found:
-                    return found
-        return None
+        preferred: list[str] = []
+        fallback: list[str] = []
 
+        def walk(node: Any) -> None:
+            if isinstance(node, dict):
+                for k, val in node.items():
+                    if isinstance(val, str) and "pbs.twimg.com" in val:
+                        if "profile_images" in val or "profile_banners" in val:
+                            continue
+                        if any(
+                            tag in val
+                            for tag in (
+                                "/media/",
+                                "ext_tw_video_thumb",
+                                "amplify_video_thumb",
+                                "tweet_video_thumb",
+                            )
+                        ):
+                            preferred.append(val)
+                        elif k in (
+                            "media_url_https",
+                            "media_url",
+                            "original_img_url",
+                            "image_url",
+                            "poster",
+                            "thumbnail_image_url",
+                            "url",
+                        ):
+                            fallback.append(val)
+                    else:
+                        walk(val)
+            elif isinstance(node, list):
+                for item in node:
+                    walk(item)
+
+        walk(obj)
+        return preferred[0] if preferred else (fallback[0] if fallback else None)
     raw_text = str(find_first(tweet_result, ("full_text", "text")) or "")
     clean_text = re.sub(r"https://t\.co/\S+$", "", raw_text).strip()
 
