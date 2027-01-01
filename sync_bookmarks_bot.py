@@ -2,6 +2,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -14,7 +15,8 @@ import requests
 COOKIES_FILE = Path("cookies.json")
 OUTPUT_FILE = Path("memes.json")
 DEFAULT_HANDLE = "@Shreeansh"
-MAX_PAGES = 20
+MAX_PAGES = 100       # 100 pages x 20 tweets = up to 2,000 bookmarks
+PAGE_DELAY_SEC = 1.5  # Pause between pages to avoid X rate limits
 
 # Public X web Bearer token
 X_BEARER_TOKEN = (
@@ -196,6 +198,9 @@ def fetch_bookmarks_page(session: requests.Session, cursor: str | None = None) -
     url = f"{BOOKMARKS_URL}?variables={quote(json.dumps(variables))}"
 
     resp = session.get(url, timeout=30)
+    if resp.status_code == 429:
+        log("WARNING: Rate limited (HTTP 429). Saving what we have so far.")
+        return {}
     if resp.status_code != 200:
         log(f"ERROR: X API returned HTTP {resp.status_code}: {resp.text[:300]}")
         sys.exit(1)
@@ -209,14 +214,6 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
         data.get("bookmark_timeline_v2", {}).get("timeline", {}).get("instructions", [])
         or []
     )
-    log(f"Found {len(instructions)} timeline instruction(s).")
-
-    for i, instr in enumerate(instructions):
-        entries = instr.get("entries", []) if isinstance(instr, dict) else []
-        log(f"Instruction {i}: type={instr.get('type')}, entries={len(entries)}")
-        if entries:
-            first = entries[0]
-            log(f"Sample entryId={first.get('entryId')}, content keys={list((first.get('content') or {}).keys())}")
 
     memes: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
@@ -225,12 +222,20 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     def extract_from_node(obj: Any) -> None:
         nonlocal next_cursor
         if isinstance(obj, dict):
+            # 1. Detect bottom cursor in any of X's formats
             entry_id = str(obj.get("entryId", ""))
-            if entry_id.startswith("cursor-bottom-"):
-                val = (obj.get("content") or {}).get("value")
-                if val:
-                    next_cursor = val
+            content = obj.get("content") if isinstance(obj.get("content"), dict) else {}
 
+            if entry_id.startswith("cursor-bottom-"):
+                val = content.get("value") or (content.get("itemContent") or {}).get("value")
+                if val:
+                    next_cursor = str(val)
+
+            cursor_type = str(obj.get("cursorType", ""))
+            if cursor_type in ("Bottom", "ShowMore", "ShowMoreThreads") and obj.get("value"):
+                next_cursor = str(obj["value"])
+
+            # 2. Match any tweet object containing tweet_results
             if "tweet_results" in obj and isinstance(obj["tweet_results"], dict):
                 result = obj["tweet_results"].get("result")
                 meme = map_tweet_to_meme(result)
@@ -268,22 +273,40 @@ def main() -> None:
     session = build_session(cookies)
 
     fetched: list[dict[str, Any]] = []
+    seen_fetched: set[str] = set()
     cursor: str | None = None
+    used_cursors: set[str] = set()
 
     for page in range(1, MAX_PAGES + 1):
         log(f"Fetching page {page}...")
         payload = fetch_bookmarks_page(session, cursor)
+        if not payload:
+            break
+
         page_memes, next_cursor = parse_timeline_page(payload)
-        log(f"Page {page}: parsed {len(page_memes)} tweet(s).")
+        new_on_page = 0
+        for m in page_memes:
+            if m["id"] not in seen_fetched:
+                seen_fetched.add(m["id"])
+                fetched.append(m)
+                new_on_page += 1
 
-        if not page_memes:
+        log(
+            f"Page {page}: parsed {len(page_memes)} tweet(s) "
+            f"({new_on_page} unique). Next cursor found: {bool(next_cursor)}."
+        )
+
+        if not page_memes or new_on_page == 0:
+            log("No new tweets on this page; reached the end of bookmarks.")
             break
 
-        fetched.extend(page_memes)
-
-        if not next_cursor or next_cursor == cursor:
+        if not next_cursor or next_cursor in used_cursors:
+            log("No further cursor; finished paginating.")
             break
+
+        used_cursors.add(next_cursor)
         cursor = next_cursor
+        time.sleep(PAGE_DELAY_SEC)
 
     existing = load_existing_memes(OUTPUT_FILE)
     existing_ids = {str(item.get("id")) for item in existing if item.get("id")}
