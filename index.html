@@ -200,12 +200,14 @@
         id: 'preview_1',
         caption: 'No live memes.json detected yet—upload memes.json or use Import JSON above.',
         imageUrl: null,
+        videoUrl: null,
         xUrl: 'https://x.com',
       },
       {
         id: 'preview_2',
         caption: 'Pure black & gold archive ready for Shreeansh\'s Memes.',
         imageUrl: null,
+        videoUrl: null,
         xUrl: 'https://x.com',
       },
     ];
@@ -258,10 +260,19 @@
         genre: 'DIABOLICAL MEMES',
         caption: (item.caption || '').trim(),
         imageUrl: item.imageUrl || item.image_url || null,
+        videoUrl: item.videoUrl || item.video_url || null,
         xUrl: item.xUrl || item.url || 'https://x.com',
         likes: Number(item.likes || 0),
         time: item.time || '',
       }));
+    }
+
+    function isVideoMeme(meme) {
+      if (meme.videoUrl) return true;
+      return Boolean(
+        meme.imageUrl &&
+        /video_thumb|ext_tw_video|amplify_video|tweet_video/.test(meme.imageUrl)
+      );
     }
 
     function getTotalPages() {
@@ -360,11 +371,11 @@
 
         if (meme.imageUrl) {
           const img = document.createElement('img');
+          img.referrerPolicy = 'no-referrer';
           img.src = meme.imageUrl;
           img.alt = meme.title;
           img.loading = 'lazy';
           img.decoding = 'async';
-          img.referrerPolicy = 'no-referrer';
           img.className = 'w-full h-full object-cover group-hover:scale-[1.03] transition duration-300';
           img.onerror = () => {
             mediaWrap.innerHTML = `<div class="p-6 text-center"><p class="text-[10px] uppercase tracking-[0.18em] text-gold/70 mb-2">DIABOLICAL MEMES</p><p class="text-xs text-neutral-500">Image unavailable</p></div>`;
@@ -376,6 +387,13 @@
               <p class="text-[10px] uppercase tracking-[0.18em] text-gold/70 mb-3">DIABOLICAL MEMES</p>
               <p class="text-xs font-light text-neutral-300 leading-relaxed line-clamp-5">${escapeHtml(meme.caption || 'No image attached')}</p>
             </div>`;
+        }
+
+        if (isVideoMeme(meme)) {
+          const badge = document.createElement('span');
+          badge.className = 'absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/80 gold-border text-[10px] uppercase tracking-[0.14em] font-medium text-gold backdrop-blur-sm pointer-events-none';
+          badge.textContent = '▶ VIDEO';
+          mediaWrap.appendChild(badge);
         }
 
         const body = document.createElement('div');
@@ -403,11 +421,20 @@
       lbLink.href = meme.xUrl || 'https://x.com';
       lbMedia.innerHTML = '';
 
-      if (meme.imageUrl) {
+      if (meme.videoUrl) {
+        const video = document.createElement('video');
+        video.src = meme.videoUrl;
+        video.poster = meme.imageUrl || '';
+        video.controls = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.className = 'max-h-[65vh] w-auto rounded-lg bg-black';
+        lbMedia.appendChild(video);
+      } else if (meme.imageUrl) {
         const img = document.createElement('img');
+        img.referrerPolicy = 'no-referrer';
         img.src = meme.imageUrl;
         img.alt = meme.title;
-        img.referrerPolicy = 'no-referrer';
         img.className = 'max-h-[65vh] w-auto rounded-lg object-contain';
         lbMedia.appendChild(img);
       } else {
@@ -420,6 +447,7 @@
 
     function closeLightbox() {
       lightbox.classList.add('hidden');
+      lbMedia.innerHTML = '';
       document.body.style.overflow = '';
     }
 
