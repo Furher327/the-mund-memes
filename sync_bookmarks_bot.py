@@ -237,7 +237,6 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     memes: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     next_cursor: str | None = None
-    found_cursor_candidates: list[str] = []
 
     def extract_tweets(obj: Any) -> None:
         if isinstance(obj, dict):
@@ -254,7 +253,7 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
             for item in obj:
                 extract_tweets(item)
 
-    def find_cursors(obj: Any, path: str = "root") -> None:
+    def find_cursors(obj: Any) -> None:
         nonlocal next_cursor
         if isinstance(obj, dict):
             entry_id = str(obj.get("entryId", ""))
@@ -264,41 +263,28 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
                 val = content.get("value") or (content.get("itemContent") or {}).get("value")
                 if val:
                     next_cursor = str(val)
-                    found_cursor_candidates.append(f"{path}.entryId={entry_id}")
 
-            cursor_type = str(obj.get("cursorType", ""))
-            if cursor_type in ("Bottom", "ShowMore", "ShowMoreThreads") and obj.get("value"):
-                next_cursor = str(obj["value"])
-                found_cursor_candidates.append(f"{path}.cursorType={cursor_type}")
+            cursor_type = str(obj.get("cursor_type") or obj.get("cursorType") or "")
+            if cursor_type in ("Bottom", "ShowMore", "ShowMoreThreads"):
+                val = (
+                    obj.get("value")
+                    or content.get("value")
+                    or (content.get("itemContent") or {}).get("value")
+                )
+                if val:
+                    next_cursor = str(val)
 
-            # Check for alternative cursor/pagination keys anywhere in payload
-            for k, v in obj.items():
-                kl = k.lower()
-                if any(word in kl for word in ("cursor", "next_cursor", "end_cursor", "slice_info")):
-                    if isinstance(v, (str, int, float)) and str(v):
-                        found_cursor_candidates.append(f"{path}.{k}={str(v)[:30]}")
-                        if next_cursor is None and kl in ("next_cursor", "end_cursor", "nextcursor", "endcursor", "cursor"):
-                            if "top" not in kl:
-                                next_cursor = str(v)
-                find_cursors(v, f"{path}.{k}")
+            for v in obj.values():
+                find_cursors(v)
         elif isinstance(obj, list):
-            for i, item in enumerate(obj):
-                find_cursors(item, f"{path}[{i}]")
+            for item in obj:
+                find_cursors(item)
 
     extract_tweets(instructions)
     find_cursors(payload)
 
-    if not next_cursor:
-        log(f"DEBUG: No cursor found anywhere. Candidates seen: {found_cursor_candidates[:10]}")
-        log(f"DEBUG: Top-level data keys: {list(data.keys())}")
-        bm_v2 = data.get("bookmark_timeline_v2", {}) or {}
-        if isinstance(bm_v2, dict):
-            tl = bm_v2.get("timeline", {}) or {}
-            log(f"DEBUG: timeline keys: {list(tl.keys()) if isinstance(tl, dict) else type(tl).__name__}")
-    else:
-        log(f"DEBUG: Found cursor via: {found_cursor_candidates[:3]}")
-
     return memes, next_cursor
+
 
 def load_existing_memes(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
