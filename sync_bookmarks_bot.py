@@ -211,7 +211,6 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     )
     log(f"Found {len(instructions)} timeline instruction(s).")
 
-    # Debug: show what the instruction looks like
     for i, instr in enumerate(instructions):
         entries = instr.get("entries", []) if isinstance(instr, dict) else []
         log(f"Instruction {i}: type={instr.get('type')}, entries={len(entries)}")
@@ -226,14 +225,12 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     def extract_from_node(obj: Any) -> None:
         nonlocal next_cursor
         if isinstance(obj, dict):
-            # Capture bottom cursor for pagination
             entry_id = str(obj.get("entryId", ""))
             if entry_id.startswith("cursor-bottom-"):
                 val = (obj.get("content") or {}).get("value")
                 if val:
                     next_cursor = val
 
-            # Match any tweet object containing tweet_results
             if "tweet_results" in obj and isinstance(obj["tweet_results"], dict):
                 result = obj["tweet_results"].get("result")
                 meme = map_tweet_to_meme(result)
@@ -249,41 +246,6 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
                 extract_from_node(item)
 
     extract_from_node(instructions)
-    return memes, next_cursor
-            for v in obj.values():
-                extract_from_node(v)
-        elif isinstance(obj, list):
-            for item in obj:
-                extract_from_node(item)
-
-    extract_from_node(instructions)
-    return memes, next_cursor
-
-
-    log(f"Found {len(instructions)} timeline instruction(s).")
-
-    memes: list[dict[str, Any]] = []
-    next_cursor: str | None = None
-
-    for instr in instructions:
-        if not isinstance(instr, dict):
-            continue
-        if instr.get("type") != "TimelineAddEntries":
-            continue
-        for entry in instr.get("entries", []):
-            entry_id = str(entry.get("entryId", ""))
-            content = entry.get("content", {}) or {}
-
-            if entry_id.startswith("cursor-bottom-"):
-                next_cursor = content.get("value")
-                continue
-
-            item_content = content.get("itemContent", {}) or {}
-            tweet_result = item_content.get("tweet_results", {}).get("result", {})
-            meme = map_tweet_to_meme(tweet_result)
-            if meme:
-                memes.append(meme)
-
     return memes, next_cursor
 
 
