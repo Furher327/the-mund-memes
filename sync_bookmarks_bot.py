@@ -135,7 +135,7 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
                     return found
         return None
 
-   # 3. Helper: recursively find the first real meme/video thumbnail URL
+    # 3. Helper: recursively find the first real meme/video thumbnail URL
     def find_image_url(obj: Any) -> str | None:
         preferred: list[str] = []
         fallback: list[str] = []
@@ -174,10 +174,39 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
 
         walk(obj)
         return preferred[0] if preferred else (fallback[0] if fallback else None)
+
+    # 4. Helper: recursively find the highest-bitrate MP4 video URL
+    def find_video_url(obj: Any) -> str | None:
+        mp4s: list[tuple[int, str]] = []
+
+        def walk(node: Any) -> None:
+            if isinstance(node, dict):
+                variants = node.get("variants")
+                if isinstance(variants, list):
+                    for v in variants:
+                        if (
+                            isinstance(v, dict)
+                            and v.get("content_type") == "video/mp4"
+                            and isinstance(v.get("url"), str)
+                        ):
+                            mp4s.append((int(v.get("bitrate") or 0), v["url"]))
+                for val in node.values():
+                    walk(val)
+            elif isinstance(node, list):
+                for item in node:
+                    walk(item)
+
+        walk(obj)
+        if not mp4s:
+            return None
+        mp4s.sort(key=lambda x: x[0], reverse=True)
+        return mp4s[0][1]
+
     raw_text = str(find_first(tweet_result, ("full_text", "text")) or "")
     clean_text = re.sub(r"https://t\.co/\S+$", "", raw_text).strip()
 
     image_url = find_image_url(tweet_result)
+    video_url = find_video_url(tweet_result)
 
     created_at = str(find_first(tweet_result, ("created_at",)) or "")
     time_label = created_at[4:16].strip() if len(created_at) >= 16 else "Synced"
@@ -204,6 +233,7 @@ def map_tweet_to_meme(tweet_result: dict[str, Any]) -> dict[str, Any] | None:
         "likes": int(likes_val) if str(likes_val).isdigit() else 0,
         "theme": theme,
         "imageUrl": image_url,
+        "videoUrl": video_url,
         "xUrl": f"https://x.com/{screen_name}/status/{rest_id}",
     }
 
@@ -374,9 +404,11 @@ def main() -> None:
     added = save_merged(existing, fetched)
     final_data = load_existing_memes(OUTPUT_FILE)
     with_images = sum(1 for m in final_data if m.get("imageUrl"))
+    with_videos = sum(1 for m in final_data if m.get("videoUrl"))
     log(
         f"Done! Added {added} new meme(s). "
-        f"Total saved in {OUTPUT_FILE}: {len(final_data)} ({with_images} with image URLs)."
+        f"Total saved in {OUTPUT_FILE}: {len(final_data)} "
+        f"({with_images} with image URLs, {with_videos} with video URLs)."
     )
 
 
