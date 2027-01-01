@@ -170,8 +170,8 @@
     const SPOOK_PROBABILITY = 0.15;
     const STORAGE_KEY = 'shreeansh_memes_cache_v4';
 
-    let allMemes = [];
-    let filteredMemes = [];
+    window.allMemes = [];
+    window.filteredMemes = [];
     let visibleCount = PAGE_SIZE;
     let spookEnabled = true;
     let spookTimer = null;
@@ -263,12 +263,12 @@
     }
 
     function renderGrid() {
-      const slice = filteredMemes.slice(0, visibleCount);
+      const slice = window.filteredMemes.slice(0, visibleCount);
       memeGrid.innerHTML = '';
 
-      memeCount.textContent = `${filteredMemes.length}${filteredMemes.length === 1 ? 'item' : 'items'}`;
-      emptyState.classList.toggle('hidden', filteredMemes.length > 0);
-      loadMoreWrap.classList.toggle('hidden', visibleCount >= filteredMemes.length);
+      memeCount.textContent = `${window.filteredMemes.length} ${window.filteredMemes.length === 1 ? 'item' : 'items'}`;
+      emptyState.classList.toggle('hidden', window.filteredMemes.length > 0);
+      loadMoreWrap.classList.toggle('hidden', visibleCount >= window.filteredMemes.length);
 
       const frag = document.createDocumentFragment();
       slice.forEach((meme) => {
@@ -295,4 +295,144 @@
           mediaWrap.innerHTML = `
             <div class="p-6 text-center flex flex-col items-center justify-center h-full">
               <p class="text-[10px] uppercase tracking-[0.18em] text-gold/70 mb-3">DIABOLICAL MEMES</p>
-              <p class="text-xs font-light text
+              <p class="text-xs font-light text-neutral-300 leading-relaxed line-clamp-5">${escapeHtml(meme.caption || 'No image attached')}</p>
+            </div>`;
+        }
+
+        const body = document.createElement('div');
+        body.className = 'p-4 flex-1 flex flex-col justify-between gap-2 bg-obsidian border-t border-gold/15';
+        body.innerHTML = `
+          <div>
+            <p class="text-[10px] uppercase tracking-[0.16em] text-gold mb-1">DIABOLICAL MEMES</p>
+            <h3 class="text-sm font-medium text-white tracking-[-0.01em]">${escapeHtml(meme.title)}</h3>
+          </div>
+          ${meme.caption ? `<p class="text-xs font-light text-neutral-400 line-clamp-2 leading-relaxed">${escapeHtml(meme.caption)}</p>` : ''}
+        `;
+
+        card.appendChild(mediaWrap);
+        card.appendChild(body);
+        frag.appendChild(card);
+      });
+
+      memeGrid.appendChild(frag);
+    }
+
+    function openLightbox(meme) {
+      lbTitle.textContent = meme.title;
+      lbCaption.textContent = meme.caption || '';
+      lbLink.href = meme.xUrl || 'https://x.com';
+      lbMedia.innerHTML = '';
+
+      if (meme.imageUrl) {
+        const img = document.createElement('img');
+        img.src = meme.imageUrl;
+        img.alt = meme.title;
+        img.referrerPolicy = 'no-referrer';
+        img.className = 'max-h-[65vh] w-auto rounded-lg object-contain';
+        lbMedia.appendChild(img);
+      } else {
+        lbMedia.innerHTML = `<div class="p-10 text-center max-w-md"><p class="text-[11px] uppercase tracking-[0.18em] text-gold mb-3">DIABOLICAL MEMES</p><p class="text-sm font-light text-neutral-300 leading-relaxed">${escapeHtml(meme.caption || 'No image attached')}</p></div>`;
+      }
+
+      lightbox.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function applyFilter() {
+      const q = searchInput.value.trim().toLowerCase();
+      window.filteredMemes = q
+        ? window.allMemes.filter((m) =>
+            m.title.toLowerCase().includes(q) ||
+            m.caption.toLowerCase().includes(q)
+          )
+        : [...window.allMemes];
+      visibleCount = PAGE_SIZE;
+      renderGrid();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadMemes() {
+      try {
+        const res = await fetch(`./memes.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        window.allMemes = normalizeMemes(data);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {
+        const cached = localStorage.getItem(STORAGE_KEY);
+        if (cached) {
+          try {
+            window.allMemes = normalizeMemes(JSON.parse(cached));
+          } catch (_) {
+            window.allMemes = normalizeMemes(FALLBACK_MEMES);
+          }
+        } else {
+          window.allMemes = normalizeMemes(FALLBACK_MEMES);
+        }
+      }
+      window.filteredMemes = [...window.allMemes];
+      renderGrid();
+    }
+
+    searchInput.addEventListener('input', applyFilter);
+
+    loadMoreBtn.addEventListener('click', () => {
+      maybeTriggerSpook(() => {
+        visibleCount += PAGE_SIZE;
+        renderGrid();
+      });
+    });
+
+    spookToggle.addEventListener('click', () => {
+      spookEnabled = !spookEnabled;
+      spookToggle.textContent = spookEnabled ? 'Spook: ON' : 'Spook: OFF';
+    });
+
+    jsonImport.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          window.allMemes = normalizeMemes(parsed);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          applyFilter();
+        } catch (_) {
+          alert('Invalid JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    lbClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!spookOverlay.classList.contains('hidden')) {
+          spookOverlay.click();
+        } else if (!lightbox.classList.contains('hidden')) {
+          closeLightbox();
+        }
+      }
+    });
+
+    loadMemes();
+  </script>
+</body>
+</html>
