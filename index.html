@@ -102,6 +102,9 @@
           DIABOLICAL MEMES
         </span>
         <span id="memeCount" class="text-xs text-neutral-500 tracking-wide">0 items</span>
+        <span id="statsBar" class="text-[11px] px-3 py-1 rounded-full bg-surface gold-border text-neutral-300 tracking-wide">
+          👁 0 views &middot; ♥ 0 likes
+        </span>
       </div>
 
       <div class="relative w-full sm:w-72">
@@ -149,10 +152,18 @@
 
       <div class="px-5 py-4 border-t border-gold/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-obsidian">
         <p id="lbCaption" class="text-xs sm:text-sm font-light text-neutral-300 leading-relaxed max-w-2xl"></p>
-        <a id="lbLink" href="#" target="_blank" rel="noopener noreferrer"
-          class="shrink-0 inline-flex items-center justify-center px-5 py-2 rounded-full bg-gold text-black text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-goldLight transition">
-          View on X
-        </a>
+        <div class="flex items-center gap-3 shrink-0">
+          <span id="lbViews" class="text-xs text-neutral-400">👁 0</span>
+          <button id="lbLikeBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full gold-border text-xs text-neutral-300 hover:border-gold hover:text-gold transition">
+            <span id="lbLikeIcon">♡</span>
+            <span id="lbLikeCount">0</span>
+          </button>
+          <a id="lbLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center justify-center px-5 py-2 rounded-full bg-gold text-black text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-goldLight transition">
+            View on X
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -171,15 +182,25 @@
     const PAGE_SIZE = 24;
     const SPOOK_PROBABILITY = 0.01;
     const STORAGE_KEY = 'shreeansh_memes_cache_v4';
+    const LIKES_KEY = 'shreeansh_memes_likes_v1';
+    const VIEWS_KEY = 'shreeansh_memes_views_v1';
 
     window.allMemes = [];
     window.filteredMemes = [];
     let currentPage = 1;
     let spookEnabled = true;
     let spookTimer = null;
+    let activeLightboxMeme = null;
+
+    // Load local analytics maps
+    let userLikes = {};
+    let viewCounts = {};
+    try { userLikes = JSON.parse(localStorage.getItem(LIKES_KEY) || '{}') || {}; } catch (_) {}
+    try { viewCounts = JSON.parse(localStorage.getItem(VIEWS_KEY) || '{}') || {}; } catch (_) {}
 
     const memeGrid = document.getElementById('memeGrid');
     const memeCount = document.getElementById('memeCount');
+    const statsBar = document.getElementById('statsBar');
     const emptyState = document.getElementById('emptyState');
     const paginationBar = document.getElementById('paginationBar');
     const searchInput = document.getElementById('searchInput');
@@ -191,6 +212,10 @@
     const lbTitle = document.getElementById('lbTitle');
     const lbMedia = document.getElementById('lbMedia');
     const lbCaption = document.getElementById('lbCaption');
+    const lbViews = document.getElementById('lbViews');
+    const lbLikeBtn = document.getElementById('lbLikeBtn');
+    const lbLikeIcon = document.getElementById('lbLikeIcon');
+    const lbLikeCount = document.getElementById('lbLikeCount');
     const lbLink = document.getElementById('lbLink');
     const lbClose = document.getElementById('lbClose');
     const spookOverlay = document.getElementById('spookOverlay');
@@ -211,6 +236,48 @@
         xUrl: 'https://x.com',
       },
     ];
+
+    function saveLikes() {
+      localStorage.setItem(LIKES_KEY, JSON.stringify(userLikes));
+    }
+
+    function saveViews() {
+      localStorage.setItem(VIEWS_KEY, JSON.stringify(viewCounts));
+    }
+
+    function getMemeLikes(meme) {
+      return Number(meme.likes || 0) + (userLikes[meme.id] ? 1 : 0);
+    }
+
+    function getMemeViews(meme) {
+      return Number(meme.views || 0) + Number(viewCounts[meme.id] || 0);
+    }
+
+    function toggleLike(meme) {
+      userLikes[meme.id] = !userLikes[meme.id];
+      saveLikes();
+      updateStatsBar();
+      renderGrid();
+      if (activeLightboxMeme && activeLightboxMeme.id === meme.id) {
+        updateLightboxStats(meme);
+      }
+    }
+
+    function updateStatsBar() {
+      const totalViews = window.allMemes.reduce((sum, m) => sum + getMemeViews(m), 0);
+      const totalLikes = window.allMemes.reduce((sum, m) => sum + getMemeLikes(m), 0);
+      statsBar.textContent = `👁 ${totalViews.toLocaleString()} views · ♥ ${totalLikes.toLocaleString()} likes`;
+    }
+
+    function updateLightboxStats(meme) {
+      const liked = Boolean(userLikes[meme.id]);
+      lbViews.textContent = `👁 ${getMemeViews(meme).toLocaleString()}`;
+      lbLikeIcon.textContent = liked ? '♥' : '♡';
+      lbLikeCount.textContent = getMemeLikes(meme).toLocaleString();
+      lbLikeBtn.classList.toggle('text-gold', liked);
+      lbLikeBtn.classList.toggle('border-gold', liked);
+      lbLikeBtn.classList.toggle('bg-gold/10', liked);
+    }
 
     function playSpookSting() {
       try {
@@ -255,6 +322,7 @@
     function normalizeMemes(raw) {
       if (!Array.isArray(raw)) return [];
       return raw.map((item, idx) => ({
+        id: String(item.id || `meme_${idx + 1}`),
         serial: idx + 1,
         title: `Memes ${idx + 1}`,
         genre: 'DIABOLICAL MEMES',
@@ -263,6 +331,7 @@
         videoUrl: item.videoUrl || item.video_url || null,
         xUrl: item.xUrl || item.url || 'https://x.com',
         likes: Number(item.likes || 0),
+        views: Number(item.views || 0),
         time: item.time || '',
       }));
     }
@@ -359,6 +428,7 @@
           : `${window.filteredMemes.length} ${itemLabel}`;
 
       emptyState.classList.toggle('hidden', window.filteredMemes.length > 0);
+      updateStatsBar();
 
       const frag = document.createDocumentFragment();
       slice.forEach((meme) => {
@@ -397,14 +467,37 @@
         }
 
         const body = document.createElement('div');
-        body.className = 'p-4 flex-1 flex flex-col justify-between gap-2 bg-obsidian border-t border-gold/15';
+        body.className = 'p-4 flex-1 flex flex-col justify-between gap-3 bg-obsidian border-t border-gold/15';
         body.innerHTML = `
           <div>
             <p class="text-[10px] uppercase tracking-[0.16em] text-gold mb-1">DIABOLICAL MEMES</p>
             <h3 class="text-sm font-medium text-white tracking-[-0.01em]">${escapeHtml(meme.title)}</h3>
+            ${meme.caption ? `<p class="text-xs font-light text-neutral-400 line-clamp-2 leading-relaxed mt-1">${escapeHtml(meme.caption)}</p>` : ''}
           </div>
-          ${meme.caption ? `<p class="text-xs font-light text-neutral-400 line-clamp-2 leading-relaxed">${escapeHtml(meme.caption)}</p>` : ''}
         `;
+
+        // Analytics & Like row
+        const liked = Boolean(userLikes[meme.id]);
+        const metaRow = document.createElement('div');
+        metaRow.className = 'flex items-center justify-between pt-2 border-t border-gold/10 text-[11px] text-neutral-400';
+
+        const viewsSpan = document.createElement('span');
+        viewsSpan.textContent = `👁 ${getMemeViews(meme).toLocaleString()}`;
+
+        const likeBtn = document.createElement('button');
+        likeBtn.type = 'button';
+        likeBtn.className = liked
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full gold-border border-gold bg-gold/10 text-gold transition'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full gold-border text-neutral-300 hover:border-gold hover:text-gold transition';
+        likeBtn.innerHTML = `<span>${liked ? '♥' : '♡'}</span><span>${getMemeLikes(meme).toLocaleString()}</span>`;
+        likeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleLike(meme);
+        });
+
+        metaRow.appendChild(viewsSpan);
+        metaRow.appendChild(likeBtn);
+        body.appendChild(metaRow);
 
         card.appendChild(mediaWrap);
         card.appendChild(body);
@@ -416,10 +509,18 @@
     }
 
     function openLightbox(meme) {
+      activeLightboxMeme = meme;
+      // Increment local view count
+      viewCounts[meme.id] = Number(viewCounts[meme.id] || 0) + 1;
+      saveViews();
+      updateStatsBar();
+      renderGrid();
+
       lbTitle.textContent = meme.title;
       lbCaption.textContent = meme.caption || '';
       lbLink.href = meme.xUrl || 'https://x.com';
       lbMedia.innerHTML = '';
+      updateLightboxStats(meme);
 
       if (meme.videoUrl) {
         const video = document.createElement('video');
@@ -446,6 +547,7 @@
     }
 
     function closeLightbox() {
+      activeLightboxMeme = null;
       lightbox.classList.add('hidden');
       lbMedia.innerHTML = '';
       document.body.style.overflow = '';
@@ -494,6 +596,10 @@
       currentPage = 1;
       renderGrid();
     }
+
+    lbLikeBtn.addEventListener('click', () => {
+      if (activeLightboxMeme) toggleLike(activeLightboxMeme);
+    });
 
     searchInput.addEventListener('input', applyFilter);
 
