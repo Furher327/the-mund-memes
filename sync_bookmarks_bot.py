@@ -259,7 +259,6 @@ def parse_timeline_page(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], 
     extract_from_node(instructions)
     return memes, next_cursor
 
-        instructions = find_instructions(data)
 
     log(f"Found {len(instructions)} timeline instruction(s).")
 
