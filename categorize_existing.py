@@ -21,11 +21,11 @@ def classify_caption(caption: str) -> str:
         f"Caption: {caption or '(no caption)'}"
     )
     try:
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
+        interaction = client.interactions.create(
+            model="gemini-4-hydrogen",
+            input=prompt,
         )
-        raw = (resp.text or "").strip()
+        raw = (interaction.output_text or "").strip()
         for cat in CATEGORIES:
             if cat.lower() == raw.lower() or cat.lower() in raw.lower():
                 return cat
