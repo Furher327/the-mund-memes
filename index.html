@@ -2,26 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="referrer" content="no-referrer" />
-  <title>Shreeansh's Memes</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://pbs.twimg.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Mund Memes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            obsidian: '#0a0a0a',
-            surface: '#121212',
-            gold: '#d4af37',
-            goldLight: '#f5c542',
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            gold: '#D4AF37',
           },
         },
       },
@@ -29,1135 +18,215 @@
   </script>
   <style>
     body {
-      background-color: #000000;
+      background-color: #0a0a0a;
       color: #f5f5f5;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
-
-    /* Dynamic blurred meme backdrop */
-    #dynamicBg {
-      position: fixed;
-      inset: -40px;
-      z-index: -2;
-      background-size: cover;
-      background-position: center;
-      filter: blur(42px) saturate(1.25) brightness(0.32);
-      transform: scale(1.08);
-      opacity: 0;
-      transition: opacity 0.6s ease, background-image 0.4s ease;
-      pointer-events: none;
-    }
-    #dynamicBg.active { opacity: 1; }
-    #dynamicBgOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background: radial-gradient(circle at top, rgba(212, 175, 55, 0.08), rgba(0, 0, 0, 0.72) 60%, rgba(0, 0, 0, 0.92));
-      pointer-events: none;
-    }
-
-    /* Glassmorphism cards */
     .glass-card {
-      background: rgba(16, 16, 16, 0.52);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(212, 175, 55, 0.24);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      content-visibility: auto;
-      contain-intrinsic-size: 280px 360px;
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.25s ease,
-                  box-shadow 0.25s ease;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
     }
-    .glass-card:hover {
-      background: rgba(24, 24, 24, 0.64);
-      border-color: rgba(245, 197, 66, 0.68);
-      transform: translateY(-4px);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 26px rgba(212, 175, 55, 0.16);
-    }
-
-    .glass-surface {
-      background: rgba(12, 12, 12, 0.72);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(212, 175, 55, 0.28);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
-    }
-
-    .gold-border { border: 1px solid rgba(212, 175, 55, 0.28); }
-
     .btn-pill {
       border-radius: 9999px;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  background-color 0.18s ease,
-                  border-color 0.18s ease,
-                  color 0.18s ease,
-                  box-shadow 0.18s ease;
+      transition: all 0.2s ease;
     }
-    .btn-pill:hover:not(:disabled) {
-      transform: translateY(-1px) scale(1.03);
-      box-shadow: 0 0 16px rgba(212, 175, 55, 0.24);
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
-    .btn-pill:active:not(:disabled) { transform: scale(0.96); }
-
-    /* Reels / Infinite Scroll feed */
-    #reelsFeed {
-      scroll-snap-type: y mandatory;
-      overscroll-behavior-y: contain;
+    .no-scrollbar {
+      -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    #reelsFeed::-webkit-scrollbar { display: none; }
-    .reel-slide {
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      height: 100dvh;
-      width: 100%;
-    }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .fade-in { animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-
-    @keyframes mediaFade {
-      from { opacity: 0; transform: scale(0.985); }
-      to   { opacity: 1; transform: scale(1); }
-    }
-    .media-fade { animation: mediaFade 0.28s ease-out forwards; }
-
-    @keyframes heartPop {
-      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
-      25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
-      60%  { opacity: 1; transform: translate(-50%, -50%) scale(0.96); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
-    }
-    .heart-burst { animation: heartPop 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-
-    @keyframes spookPulse {
-      0% { transform: scale(0.7); opacity: 0; }
-      25% { transform: scale(1.12); opacity: 1; }
-      100% { transform: scale(1.0); opacity: 1; }
-    }
-    .spook-pop { animation: spookPulse 0.18s ease-out forwards; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-gold selection:text-black">
-
-  <div id="dynamicBg" aria-hidden="true"></div>
-  <div id="dynamicBgOverlay" aria-hidden="true"></div>
-
-  <!-- Navbar -->
-  <header class="sticky top-0 z-30 bg-black/65 backdrop-blur-xl border-b border-gold/20">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0 rounded-full bg-gold shadow-[0_0_12px_#d4af37]"></span>
-        <span class="text-xs sm:text-base font-medium tracking-[-0.02em] text-white truncate">
-          Shreeansh's <span class="text-gold">Memes</span>
-        </span>
+<body class="min-h-screen px-4 py-8 md:px-8">
+  <div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-gold">The Mund Memes</h1>
+        <p id="statusText" class="text-xs text-neutral-400 mt-1">Loading memes...</p>
       </div>
-
-      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <button id="randomBtn" type="button" title="Random Meme" aria-label="Open a random meme"
-          class="btn-pill text-[11px] uppercase tracking-[0.12em] px-2.5 sm:px-3 py-1.5 gold-border bg-white/5 text-gold hover:bg-gold/15 flex items-center gap-1.5">
-          <span class="text-sm leading-none">🎲</span>
-          <span class="hidden lg:inline">Random</span>
-        </button>
-
-        <button id="spookToggle" type="button"
-          class="btn-pill text-[10px] sm:text-[11px] uppercase tracking-[0.1em] px-2.5 sm:px-3 py-1.5 gold-border bg-white/5 text-gold hover:bg-gold/15">
-          <span class="sm:hidden">👻 ON</span>
-          <span class="hidden sm:inline">Spook: ON</span>
-        </button>
-
-        <label for="jsonImport"
-          class="btn-pill cursor-pointer hidden lg:inline-flex text-[11px] uppercase tracking-[0.12em] px-3 py-1.5 gold-border bg-white/5 text-neutral-200 hover:border-gold hover:text-gold">
-          Import JSON
-        </label>
-        <input id="jsonImport" type="file" accept=".json,application/json" class="hidden" />
-
-        <button id="githubAuthBtn" type="button"
-          class="btn-pill text-[11px] uppercase tracking-[0.12em] px-2.5 sm:px-3.5 py-1.5 bg-gold text-black font-medium hover:bg-goldLight flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
-          </svg>
-          <span id="githubAuthLabel" class="hidden sm:inline">Sign in</span>
-        </button>
+      <div class="w-full md:w-80">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search captions or titles..."
+          class="w-full px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-gold"
+        />
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Hero -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-14">
-    <section class="text-center max-w-2xl mx-auto mb-6 sm:mb-12">
-      <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-gold mb-2 sm:mb-3">DIABOLICAL MEMES</p>
-      <h1 class="text-2xl sm:text-5xl font-light tracking-[-0.03em] text-white mb-2 sm:mb-3">
-        Shreeansh's <span class="font-medium text-gold">Memes</span>
-      </h1>
-      <p class="text-xs sm:text-sm font-light text-neutral-300/80 leading-relaxed px-2">
-        Curated X bookmarks archive in glassmorphic black &amp; gold.
-      </p>
+    <!-- Category Filter Pills -->
+    <section id="categoryBar" class="flex items-center gap-2 overflow-x-auto pb-2 mb-5 no-scrollbar"></section>
 
-      <!-- Prominent Infinite Scrolling CTA -->
-      <div class="mt-5 sm:mt-6 flex items-center justify-center">
-        <button id="infiniteBtn" type="button"
-          class="btn-pill inline-flex items-center gap-2.5 px-7 py-3.5 bg-gold text-black font-semibold text-xs sm:text-sm uppercase tracking-[0.14em] shadow-[0_0_28px_rgba(212,175,55,0.38)] hover:bg-goldLight">
-          <span class="text-lg leading-none">∞</span>
-          <span>Infinite Scrolling</span>
-        </button>
-      </div>
-    </section>
+    <!-- Meme Grid -->
+    <section id="memeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></section>
 
-    <!-- Toolbar -->
-    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full glass-card text-gold">
-          DIABOLICAL MEMES
-        </span>
-        <span id="memeCount" class="text-[11px] sm:text-xs text-neutral-400 tracking-wide">0 items</span>
-        <span id="statsBar" class="text-[10px] sm:text-[11px] px-2.5 sm:px-3 py-1 rounded-full glass-card text-neutral-200 tracking-wide">
-          👁 0 views &middot; ♥ 0 likes
-        </span>
-      </div>
-
-      <div class="relative w-full sm:w-72">
-        <input id="searchInput" type="text" placeholder="Search captions or numbers..."
-          class="w-full glass-card rounded-full px-4 py-2.5 sm:py-2 text-xs text-white placeholder-neutral-400 focus:outline-none focus:border-gold transition" />
-      </div>
-    </section>
-
-    <!-- Grid -->
-    <section id="memeGrid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5"></section>
-
-    <!-- Empty State -->
-    <div id="emptyState" class="hidden text-center py-16 sm:py-20">
-      <p class="text-sm text-neutral-400 tracking-wide">No matching memes found.</p>
-    </div>
-
-    <!-- Numbered Pagination -->
-    <nav id="paginationBar" aria-label="Meme pages"
-      class="hidden mt-8 sm:mt-12 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"></nav>
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-gold/15 bg-black/40 backdrop-blur-md py-5 sm:py-6 text-center px-3">
-    <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-neutral-400">
-      Shreeansh's Memes &middot; Diabolical Memes
-    </p>
-  </footer>
-
-  <!-- Floating Reels / Infinite Scroll Button -->
-  <button id="infiniteFab" type="button" title="Open Infinite Scrolling"
-    class="btn-pill fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-3 bg-gold text-black font-semibold text-[11px] uppercase tracking-[0.14em] shadow-[0_8px_28px_rgba(0,0,0,0.65),0_0_20px_rgba(212,175,55,0.35)] hover:bg-goldLight">
-    <span class="text-base leading-none">∞</span>
-    <span>Reels</span>
-  </button>
-
-  <!-- Full-Screen Reels / Infinite Scrolling Overlay -->
-  <div id="reelsOverlay" class="hidden fixed inset-0 z-40 bg-black">
-    <div class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent pointer-events-none">
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md gold-border text-[10px] uppercase tracking-[0.18em] text-gold font-medium">
-          ∞ Infinite Scroll
-        </span>
-      </div>
-      <button id="reelsClose" type="button" aria-label="Exit Infinite Scrolling"
-        class="pointer-events-auto btn-pill px-3.5 py-1.5 bg-black/70 backdrop-blur-md gold-border text-xs text-white hover:text-gold hover:border-gold flex items-center gap-1.5">
-        <span>&times;</span>
-        <span class="text-[10px] uppercase tracking-[0.14em]">Exit</span>
-      </button>
-    </div>
-
-    <div id="reelsFeed" class="w-full h-[100dvh] overflow-y-scroll"></div>
-  </div>
-
-  <!-- GitHub Sign-In Modal -->
-  <div id="authModal"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md glass-surface rounded-3xl p-5 sm:p-6 space-y-4 sm:space-y-5 fade-in">
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-[10px] uppercase tracking-[0.18em] text-gold">Account</p>
-          <h2 class="text-base sm:text-lg font-medium text-white">Sign in with GitHub</h2>
-        </div>
-        <button id="authClose" type="button" aria-label="Close"
-          class="btn-pill w-9 h-9 gold-border text-neutral-300 hover:text-gold hover:border-gold flex items-center justify-center text-lg">
-          &times;
-        </button>
-      </div>
-
-      <p class="text-xs font-light text-neutral-300/80 leading-relaxed">
-        Because this site runs on GitHub Pages, full GitHub OAuth sign-in happens securely inside the comment box when you open any meme. You can also save your GitHub handle here to display it in the navbar.
-      </p>
-
-      <div class="space-y-3">
-        <input id="ghHandleInput" type="text" placeholder="Your GitHub username (optional)"
-          class="w-full bg-black/50 gold-border rounded-full px-4 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-gold transition" />
-        <div class="flex items-center gap-2">
-          <button id="saveHandleBtn" type="button"
-            class="btn-pill flex-1 py-2.5 bg-gold text-black text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-goldLight">
-            Save Handle
-          </button>
-          <button id="signOutBtn" type="button"
-            class="btn-pill hidden px-4 py-2.5 gold-border text-neutral-300 hover:text-gold hover:border-gold text-[11px] uppercase tracking-[0.14em]">
-            Sign out
-          </button>
-        </div>
-      </div>
-
-      <div class="pt-3 border-t border-gold/15">
-        <a href="https://github.com/login" target="_blank" rel="noopener noreferrer"
-          class="btn-pill w-full inline-flex items-center justify-center gap-2 py-2.5 gold-border text-gold hover:bg-gold/10 text-[11px] uppercase tracking-[0.14em]">
-          Open GitHub Login
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Lightbox Modal -->
-  <div id="lightbox"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-lg flex items-center justify-center p-2 sm:p-6">
-    <div class="relative w-full max-w-4xl glass-surface rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col max-h-[94vh] fade-in">
-      <div class="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-gold/20 shrink-0">
-        <div class="min-w-0">
-          <p class="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-gold">DIABOLICAL MEMES</p>
-          <h2 id="lbTitle" class="text-sm sm:text-base font-medium text-white tracking-[-0.01em] truncate">Memes 1</h2>
-        </div>
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button id="lbPrev" type="button" aria-label="Previous meme"
-            class="btn-pill w-8 h-8 sm:w-9 sm:h-9 gold-border bg-white/5 text-gold flex items-center justify-center text-sm">
-            ‹
-          </button>
-          <button id="lbNext" type="button" aria-label="Next meme"
-            class="btn-pill w-8 h-8 sm:w-9 sm:h-9 gold-border bg-white/5 text-gold flex items-center justify-center text-sm">
-            ›
-          </button>
-          <button id="lbClose" type="button" aria-label="Close"
-            class="btn-pill w-8 h-8 sm:w-9 sm:h-9 gold-border text-neutral-300 hover:text-gold hover:border-gold flex items-center justify-center text-lg">
-            &times;
-          </button>
-        </div>
-      </div>
-
-      <div class="flex-1 overflow-y-auto">
-        <div id="lbMediaWrap" class="relative bg-black/60 flex items-center justify-center p-2 sm:p-4 min-h-[240px] sm:min-h-[300px] select-none touch-pan-y">
-          <div id="lbMedia" class="w-full flex items-center justify-center"></div>
-          <div id="heartOverlay" class="pointer-events-none hidden absolute top-1/2 left-1/2 text-7xl sm:text-8xl drop-shadow-[0_0_24px_rgba(245,197,66,0.75)]">
-            ❤️
-          </div>
-          <p class="sm:hidden absolute bottom-2 left-1/2 -translate-x-1/2 text-[9px] uppercase tracking-[0.16em] text-neutral-400/70 bg-black/50 px-2.5 py-0.5 rounded-full pointer-events-none">
-            Swipe ‹ › &middot; Double-tap ❤️
-          </p>
-        </div>
-
-        <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-t border-gold/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <p id="lbCaption" class="text-xs sm:text-sm font-light text-neutral-200 leading-relaxed max-w-2xl"></p>
-          <div class="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0">
-            <span id="lbViews" class="text-xs text-neutral-300">👁 0</span>
-            <button id="lbLikeBtn" type="button"
-              class="btn-pill inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 gold-border bg-white/5 text-xs text-neutral-200 hover:border-gold hover:text-gold">
-              <span id="lbLikeIcon">♡</span>
-              <span id="lbLikeCount">0</span>
-            </button>
-            <a id="lbLink" href="#" target="_blank" rel="noopener noreferrer"
-              class="btn-pill inline-flex items-center justify-center px-4 sm:px-5 py-2 bg-gold text-black text-[10px] sm:text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-goldLight">
-              View on X
-            </a>
-          </div>
-        </div>
-
-        <div class="px-4 sm:px-5 py-4 sm:py-5 border-t border-gold/15">
-          <p class="text-[10px] uppercase tracking-[0.18em] text-gold mb-3">Comments</p>
-          <div id="giscusContainer"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 1% Probability Spook Overlay -->
-  <div id="spookOverlay"
-    class="hidden fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-center cursor-pointer select-none">
-    <div class="spook-pop text-center px-4">
-      <div class="text-7xl sm:text-9xl mb-4 drop-shadow-[0_0_28px_rgba(245,197,66,0.65)]">👻</div>
-      <p class="text-4xl sm:text-6xl font-semibold tracking-[0.18em] text-gold">BOO!</p>
-      <p class="text-[11px] uppercase tracking-[0.2em] text-neutral-400 mt-3">Tap or press Esc to dismiss</p>
-    </div>
+    <!-- Pagination -->
+    <div id="pagination" class="flex items-center justify-center gap-3 mt-10"></div>
   </div>
 
   <script>
+    const CATEGORIES = ['All', 'Dark', 'Family Friendly', 'Brain rot', 'School', 'Nationality', 'Other'];
     const PAGE_SIZE = 24;
-    const SPOOK_PROBABILITY = 0.01;
-    const STORAGE_KEY = 'shreeansh_memes_cache_v4';
-    const LIKES_KEY = 'shreeansh_memes_likes_v1';
-    const VIEWS_KEY = 'shreeansh_memes_views_v1';
-    const GH_HANDLE_KEY = 'shreeansh_gh_handle_v1';
 
+    let activeCategory = 'All';
+    let currentPage = 1;
     window.allMemes = [];
     window.filteredMemes = [];
-    let currentPage = 1;
-    let spookEnabled = true;
-    let spookTimer = null;
-    let activeLightboxMeme = null;
 
-    let reelsPool = [];
-    let reelsCursor = 0;
-    let reelObserver = null;
-    let preloadedUrls = new Set();
-
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let lastTapTime = 0;
-
-    let userLikes = {};
-    let viewCounts = {};
-    try { userLikes = JSON.parse(localStorage.getItem(LIKES_KEY) || '{}') || {}; } catch (_) {}
-    try { viewCounts = JSON.parse(localStorage.getItem(VIEWS_KEY) || '{}') || {}; } catch (_) {}
-
-    const dynamicBg = document.getElementById('dynamicBg');
-    const memeGrid = document.getElementById('memeGrid');
-    const memeCount = document.getElementById('memeCount');
-    const statsBar = document.getElementById('statsBar');
-    const emptyState = document.getElementById('emptyState');
-    const paginationBar = document.getElementById('paginationBar');
     const searchInput = document.getElementById('searchInput');
-    const jsonImport = document.getElementById('jsonImport');
-    const spookToggle = document.getElementById('spookToggle');
-    const randomBtn = document.getElementById('randomBtn');
-    const infiniteBtn = document.getElementById('infiniteBtn');
-    const infiniteFab = document.getElementById('infiniteFab');
+    const categoryBar = document.getElementById('categoryBar');
+    const memeGrid = document.getElementById('memeGrid');
+    const pagination = document.getElementById('pagination');
+    const statusText = document.getElementById('statusText');
 
-    const reelsOverlay = document.getElementById('reelsOverlay');
-    const reelsFeed = document.getElementById('reelsFeed');
-    const reelsClose = document.getElementById('reelsClose');
-
-    const githubAuthBtn = document.getElementById('githubAuthBtn');
-    const githubAuthLabel = document.getElementById('githubAuthLabel');
-    const authModal = document.getElementById('authModal');
-    const authClose = document.getElementById('authClose');
-    const ghHandleInput = document.getElementById('ghHandleInput');
-    const saveHandleBtn = document.getElementById('saveHandleBtn');
-    const signOutBtn = document.getElementById('signOutBtn');
-
-    const lightbox = document.getElementById('lightbox');
-    const lbTitle = document.getElementById('lbTitle');
-    const lbMediaWrap = document.getElementById('lbMediaWrap');
-    const lbMedia = document.getElementById('lbMedia');
-    const heartOverlay = document.getElementById('heartOverlay');
-    const lbCaption = document.getElementById('lbCaption');
-    const lbViews = document.getElementById('lbViews');
-    const lbLikeBtn = document.getElementById('lbLikeBtn');
-    const lbLikeIcon = document.getElementById('lbLikeIcon');
-    const lbLikeCount = document.getElementById('lbLikeCount');
-    const lbLink = document.getElementById('lbLink');
-    const lbPrev = document.getElementById('lbPrev');
-    const lbNext = document.getElementById('lbNext');
-    const lbClose = document.getElementById('lbClose');
-    const giscusContainer = document.getElementById('giscusContainer');
-    const spookOverlay = document.getElementById('spookOverlay');
-
-    const FALLBACK_MEMES = [
-      {
-        id: 'preview_1',
-        caption: 'No live memes.json detected yet—upload memes.json or use Import JSON above.',
-        imageUrl: null,
-        videoUrl: null,
-        xUrl: 'https://x.com',
-      },
-    ];
-
-    function setBackgroundMeme(imageUrl) {
-      if (imageUrl) {
-        dynamicBg.style.backgroundImage = `url("${imageUrl}")`;
-        dynamicBg.classList.add('active');
-      } else {
-        dynamicBg.classList.remove('active');
-      }
-    }
-
-    function preloadImage(url) {
-      if (!url || preloadedUrls.has(url)) return;
-      preloadedUrls.add(url);
-      const img = new Image();
-      img.referrerPolicy = 'no-referrer';
-      img.src = url;
-    }
-
-    function updateAuthUI() {
-      const handle = (localStorage.getItem(GH_HANDLE_KEY) || '').trim();
-      if (handle) {
-        githubAuthLabel.textContent = `@${handle.replace(/^@/, '')}`;
-        ghHandleInput.value = handle.replace(/^@/, '');
-        signOutBtn.classList.remove('hidden');
-      } else {
-        githubAuthLabel.textContent = 'Sign in';
-        ghHandleInput.value = '';
-        signOutBtn.classList.add('hidden');
-      }
-    }
-
-    function saveLikes() { localStorage.setItem(LIKES_KEY, JSON.stringify(userLikes)); }
-    function saveViews() { localStorage.setItem(VIEWS_KEY, JSON.stringify(viewCounts)); }
-    function getMemeLikes(meme) { return userLikes[meme.id] ? 1 : 0; }
-    function getMemeViews(meme) { return Number(viewCounts[meme.id] || 0); }
-
-    function updateStatsBar() {
-      const totalViews = window.allMemes.reduce((sum, m) => sum + getMemeViews(m), 0);
-      const totalLikes = window.allMemes.reduce((sum, m) => sum + getMemeLikes(m), 0);
-      statsBar.textContent = `👁 ${totalViews.toLocaleString()} views · ♥ ${totalLikes.toLocaleString()} likes`;
-    }
-
-    function syncLikeButtonUI(btn, liked, count) {
-      if (!btn) return;
-      btn.classList.toggle('text-gold', liked);
-      btn.classList.toggle('border-gold', liked);
-      btn.classList.toggle('bg-gold/15', liked);
-      const icon = btn.querySelector('[data-like-icon]');
-      const label = btn.querySelector('[data-like-count]');
-      if (icon) icon.textContent = liked ? '♥' : '♡';
-      if (label) label.textContent = String(count);
-    }
-
-    function toggleLike(meme) {
-      userLikes[meme.id] = !userLikes[meme.id];
-      saveLikes();
-      updateStatsBar();
-      const liked = Boolean(userLikes[meme.id]);
-      const count = getMemeLikes(meme);
-      document.querySelectorAll(`[data-like-btn="${meme.id}"]`).forEach((b) => syncLikeButtonUI(b, liked, count));
-      if (activeLightboxMeme && activeLightboxMeme.id === meme.id) updateLightboxStats(meme);
-    }
-
-    function incrementView(meme) {
-      viewCounts[meme.id] = Number(viewCounts[meme.id] || 0) + 1;
-      saveViews();
-      updateStatsBar();
-      const viewsText = `👁 ${getMemeViews(meme).toLocaleString()}`;
-      document.querySelectorAll(`[data-views="${meme.id}"]`).forEach((el) => { el.textContent = viewsText; });
-    }
-
-    function triggerHeartBurst(meme, targetOverlay = heartOverlay) {
-      if (!userLikes[meme.id]) {
-        userLikes[meme.id] = true;
-        saveLikes();
-        updateStatsBar();
-        document.querySelectorAll(`[data-like-btn="${meme.id}"]`).forEach((b) => syncLikeButtonUI(b, true, 1));
-        if (activeLightboxMeme && activeLightboxMeme.id === meme.id) updateLightboxStats(meme);
-      }
-      targetOverlay.classList.remove('hidden', 'heart-burst');
-      void targetOverlay.offsetWidth;
-      targetOverlay.classList.add('heart-burst');
-      setTimeout(() => targetOverlay.classList.add('hidden'), 740);
-    }
-
-    function updateLightboxStats(meme) {
-      const liked = Boolean(userLikes[meme.id]);
-      lbViews.textContent = `👁 ${getMemeViews(meme).toLocaleString()}`;
-      lbLikeIcon.textContent = liked ? '♥' : '♡';
-      lbLikeCount.textContent = getMemeLikes(meme).toLocaleString();
-      lbLikeBtn.classList.toggle('text-gold', liked);
-      lbLikeBtn.classList.toggle('border-gold', liked);
-      lbLikeBtn.classList.toggle('bg-gold/15', liked);
-    }
-
-    function navigateLightbox(delta) {
-      if (!activeLightboxMeme || !window.filteredMemes.length) return;
-      const idx = window.filteredMemes.findIndex((m) => m.id === activeLightboxMeme.id);
-      if (idx === -1) return;
-      const nextIdx = (idx + delta + window.filteredMemes.length) % window.filteredMemes.length;
-      openLightbox(window.filteredMemes[nextIdx]);
-    }
-
-    function loadGiscusForMeme(memeId) {
-      giscusContainer.innerHTML = '';
-      const script = document.createElement('script');
-      script.src = 'https://giscus.app/client.js';
-      script.setAttribute('data-repo', 'furher327/the-mund-memes');
-      script.setAttribute('data-repo-id', 'R_kgDOWouQEg');
-      script.setAttribute('data-category', 'General');
-      script.setAttribute('data-category-id', 'DIC_kwDOWouQEs4DO-oR');
-      script.setAttribute('data-mapping', 'specific');
-      script.setAttribute('data-term', memeId);
-      script.setAttribute('data-strict', '0');
-      script.setAttribute('data-reactions-enabled', '1');
-      script.setAttribute('data-emit-metadata', '0');
-      script.setAttribute('data-input-position', 'bottom');
-      script.setAttribute('data-theme', 'dark_high_contrast');
-      script.setAttribute('data-lang', 'en');
-      script.crossOrigin = 'anonymous';
-      script.async = true;
-      giscusContainer.appendChild(script);
-    }
-
-    function playSpookSting() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(190, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(620, ctx.currentTime + 0.12);
-        osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.45);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.52);
-      } catch (_) {}
-    }
-
-    function maybeTriggerSpook(onDone) {
-      if (!spookEnabled || Math.random() >= SPOOK_PROBABILITY) {
-        onDone();
-        return;
-      }
-      clearTimeout(spookTimer);
-      spookOverlay.classList.remove('hidden');
-      playSpookSting();
-
-      const finish = () => {
-        clearTimeout(spookTimer);
-        spookOverlay.classList.add('hidden');
-        spookOverlay.removeEventListener('click', finish);
-        onDone();
-      };
-
-      spookOverlay.addEventListener('click', finish, { once: true });
-      spookTimer = setTimeout(finish, 1050);
-    }
-
-    function normalizeMemes(raw) {
-      if (!Array.isArray(raw)) return [];
-      return raw.map((item, idx) => ({
-        id: String(item.id || `meme_${idx + 1}`),
-        serial: idx + 1,
-        title: `Memes ${idx + 1}`,
-        genre: 'DIABOLICAL MEMES',
-        caption: (item.caption || '').trim(),
-        imageUrl: item.imageUrl || item.image_url || null,
-        videoUrl: item.videoUrl || item.video_url || null,
-        xUrl: item.xUrl || item.url || 'https://x.com',
-        time: item.time || '',
+    function normalizeMemes(data) {
+      if (!Array.isArray(data)) return [];
+      return data.map((item, idx) => ({
+        id: item.id ?? idx,
+        title: String(item.title || '').trim(),
+        caption: String(item.caption || '').trim(),
+        url: item.url || item.image || item.src || '',
+        category: item.category || 'Other',
       }));
     }
 
-    function isVideoMeme(meme) {
-      if (meme.videoUrl) return true;
-      return Boolean(meme.imageUrl && /video_thumb|ext_tw_video|amplify_video|tweet_video/.test(meme.imageUrl));
-    }
+    function renderCategoryBar() {
+      if (!categoryBar) return;
+      categoryBar.innerHTML = '';
 
-    /* ---------------- Reels / Infinite Scrolling ---------------- */
-    function shuffleArray(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-
-    function nextRandomMeme() {
-      if (!window.allMemes.length) return null;
-      if (reelsCursor >= reelsPool.length) {
-        reelsPool = shuffleArray(window.allMemes);
-        reelsCursor = 0;
-      }
-      return reelsPool[reelsCursor++];
-    }
-
-    function createReelSlide(meme) {
-      const slide = document.createElement('div');
-      slide.className = 'reel-slide relative flex items-center justify-center bg-black overflow-hidden select-none';
-      slide.dataset.memeId = meme.id;
-
-      if (meme.imageUrl) {
-        const bg = document.createElement('div');
-        bg.className = 'absolute inset-0 bg-cover bg-center scale-110 blur-2xl opacity-30 pointer-events-none';
-        bg.style.backgroundImage = `url("${meme.imageUrl}")`;
-        slide.appendChild(bg);
-      }
-
-      if (meme.videoUrl) {
-        const video = document.createElement('video');
-        video.src = meme.videoUrl;
-        video.poster = meme.imageUrl || '';
-        video.loop = true;
-        video.playsInline = true;
-        video.controls = true;
-        video.preload = 'metadata';
-        video.className = 'relative z-10 max-h-[92dvh] max-w-full object-contain rounded-lg';
-        slide.appendChild(video);
-      } else if (meme.imageUrl) {
-        const img = document.createElement('img');
-        img.referrerPolicy = 'no-referrer';
-        img.src = meme.imageUrl;
-        img.alt = meme.title;
-        img.loading = 'eager';
-        img.decoding = 'async';
-        img.className = 'relative z-10 max-h-[92dvh] max-w-full object-contain';
-        slide.appendChild(img);
-      } else {
-        const textBox = document.createElement('div');
-        textBox.className = 'relative z-10 px-8 text-center max-w-md';
-        textBox.innerHTML = `<p class="text-[10px] uppercase tracking-[0.2em] text-gold mb-3">DIABOLICAL MEMES</p><p class="text-base font-light text-white leading-relaxed">${escapeHtml(meme.caption || 'No image attached')}</p>`;
-        slide.appendChild(textBox);
-      }
-
-      const burst = document.createElement('div');
-      burst.className = 'pointer-events-none hidden z-30 absolute top-1/2 left-1/2 text-8xl drop-shadow-[0_0_24px_rgba(245,197,66,0.75)]';
-      burst.textContent = '❤️';
-      slide.appendChild(burst);
-
-      let slideLastTap = 0;
-      slide.addEventListener('touchend', (e) => {
-        if (e.target.closest('button, a, video')) return;
-        const now = Date.now();
-        if (now - slideLastTap < 280) {
-          triggerHeartBurst(meme, burst);
-          slideLastTap = 0;
-        } else {
-          slideLastTap = now;
-        }
-      }, { passive: true });
-      slide.addEventListener('dblclick', (e) => {
-        if (e.target.closest('button, a, video')) return;
-        triggerHeartBurst(meme, burst);
-      });
-
-      const liked = Boolean(userLikes[meme.id]);
-      const rail = document.createElement('div');
-      rail.className = 'absolute right-3 bottom-24 z-20 flex flex-col items-center gap-3.5';
-
-      const likeBtn = document.createElement('button');
-      likeBtn.type = 'button';
-      likeBtn.dataset.likeBtn = meme.id;
-      likeBtn.className = `btn-pill w-12 h-12 flex flex-col items-center justify-center bg-black/55 backdrop-blur-md gold-border ${liked ? 'text-gold border-gold bg-gold/15' : 'text-white'}`;
-      likeBtn.innerHTML = `<span data-like-icon class="text-lg leading-none">${liked ? '♥' : '♡'}</span><span data-like-count class="text-[9px] mt-0.5">${getMemeLikes(meme)}</span>`;
-      likeBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(meme); });
-
-      const commentBtn = document.createElement('button');
-      commentBtn.type = 'button';
-      commentBtn.className = 'btn-pill w-12 h-12 flex flex-col items-center justify-center bg-black/55 backdrop-blur-md gold-border text-white hover:text-gold';
-      commentBtn.innerHTML = `<span class="text-base leading-none">💬</span><span class="text-[9px] mt-0.5">Chat</span>`;
-      commentBtn.addEventListener('click', (e) => { e.stopPropagation(); openLightbox(meme); });
-
-      const xLink = document.createElement('a');
-      xLink.href = meme.xUrl || 'https://x.com';
-      xLink.target = '_blank';
-      xLink.rel = 'noopener noreferrer';
-      xLink.className = 'btn-pill w-12 h-12 flex items-center justify-center bg-gold text-black font-semibold text-xs';
-      xLink.textContent = 'X';
-
-      rail.appendChild(likeBtn);
-      rail.appendChild(commentBtn);
-      rail.appendChild(xLink);
-      slide.appendChild(rail);
-
-      const info = document.createElement('div');
-      info.className = 'absolute left-0 right-16 bottom-0 z-20 p-4 pb-7 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none';
-      info.innerHTML = `
-        <div class="flex items-center gap-2 mb-1">
-          <span class="text-[10px] uppercase tracking-[0.16em] text-gold font-medium">${escapeHtml(meme.title)}</span>
-          <span data-views="${meme.id}" class="text-[10px] text-neutral-300">👁 ${getMemeViews(meme).toLocaleString()}</span>
-        </div>
-        ${meme.caption ? `<p class="text-xs font-light text-neutral-100 line-clamp-2 leading-relaxed">${escapeHtml(meme.caption)}</p>` : ''}
-      `;
-      slide.appendChild(info);
-
-      return slide;
-    }
-
-    function appendReelSlides(count = 4) {
-      const frag = document.createDocumentFragment();
-      const added = [];
-      for (let i = 0; i < count; i++) {
-        const meme = nextRandomMeme();
-        if (!meme) break;
-        const slide = createReelSlide(meme);
-        frag.appendChild(slide);
-        added.push({ meme, slide });
-        if (meme.imageUrl) preloadImage(meme.imageUrl);
-      }
-      reelsFeed.appendChild(frag);
-      added.forEach(({ slide }) => reelObserver && reelObserver.observe(slide));
-    }
-
-    function openReelsMode() {
-      if (!window.allMemes.length) return;
-      reelsPool = shuffleArray(window.allMemes);
-      reelsCursor = 0;
-      reelsFeed.innerHTML = '';
-
-      if (reelObserver) reelObserver.disconnect();
-      reelObserver = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          const slide = entry.target;
-          const video = slide.querySelector('video');
-          if (entry.isIntersecting) {
-            const meme = window.allMemes.find((m) => m.id === slide.dataset.memeId);
-            if (meme) incrementView(meme);
-            if (video) video.play().catch(() => {});
-
-            const slides = Array.from(reelsFeed.children);
-            const idx = slides.indexOf(slide);
-            if (idx >= slides.length - 3) appendReelSlides(4);
-          } else if (video) {
-            video.pause();
-          }
-        });
-      }, { root: reelsFeed, threshold: 0.65 });
-
-      appendReelSlides(5);
-      reelsOverlay.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeReelsMode() {
-      reelsOverlay.classList.add('hidden');
-      reelsFeed.querySelectorAll('video').forEach((v) => v.pause());
-      if (reelObserver) { reelObserver.disconnect(); reelObserver = null; }
-      reelsFeed.innerHTML = '';
-      if (lightbox.classList.contains('hidden')) document.body.style.overflow = '';
-    }
-
-    /* ---------------- Grid & Pagination ---------------- */
-    function getTotalPages() {
-      return Math.max(1, Math.ceil(window.filteredMemes.length / PAGE_SIZE));
-    }
-
-    function goToPage(page) {
-      currentPage = Math.min(Math.max(1, page), getTotalPages());
-      renderGrid();
-      memeGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function renderPagination() {
-      const totalPages = getTotalPages();
-      paginationBar.innerHTML = '';
-      if (window.filteredMemes.length <= PAGE_SIZE) {
-        paginationBar.classList.add('hidden');
-        return;
-      }
-      paginationBar.classList.remove('hidden');
-
-      const makeBtn = (label, targetPage, disabled, active) => {
+      CATEGORIES.forEach((cat) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = label;
-        btn.disabled = disabled;
-        btn.className = active
-          ? 'btn-pill px-3.5 sm:px-4 py-2 bg-gold text-black text-xs font-medium min-w-[36px]'
-          : disabled
-            ? 'px-3.5 sm:px-4 py-2 rounded-full gold-border text-neutral-600 text-xs cursor-not-allowed min-w-[36px]'
-            : 'btn-pill px-3.5 sm:px-4 py-2 glass-card text-gold text-xs hover:bg-gold/15 min-w-[36px]';
-        if (!disabled && !active) btn.addEventListener('click', () => goToPage(targetPage));
-        return btn;
-      };
+        btn.textContent = cat;
+        btn.className =
+          activeCategory === cat
+            ? 'btn-pill shrink-0 px-4 py-1.5 bg-gold text-black text-[11px] uppercase tracking-[0.12em] font-medium'
+            : 'btn-pill shrink-0 px-4 py-1.5 glass-card text-neutral-200 hover:text-gold text-[11px] uppercase tracking-[0.12em]';
 
-      paginationBar.appendChild(makeBtn('Prev', currentPage - 1, currentPage === 1, false));
-      const windowSize = window.innerWidth < 640 ? 1 : 2;
-      const start = Math.max(1, currentPage - windowSize);
-      const end = Math.min(totalPages, currentPage + windowSize);
+        btn.addEventListener('click', () => {
+          activeCategory = cat;
+          renderCategoryBar();
+          applyFilter();
+        });
 
-      if (start > 1) {
-        paginationBar.appendChild(makeBtn('1', 1, false, currentPage === 1));
-        if (start > 2) {
-          const dots = document.createElement('span');
-          dots.textContent = '…';
-          dots.className = 'px-1 text-neutral-500 text-xs';
-          paginationBar.appendChild(dots);
-        }
-      }
-      for (let p = start; p <= end; p++) paginationBar.appendChild(makeBtn(String(p), p, false, p === currentPage));
-      if (end < totalPages) {
-        if (end < totalPages - 1) {
-          const dots = document.createElement('span');
-          dots.textContent = '…';
-          dots.className = 'px-1 text-neutral-500 text-xs';
-          paginationBar.appendChild(dots);
-        }
-        paginationBar.appendChild(makeBtn(String(totalPages), totalPages, false, currentPage === totalPages));
-      }
-      paginationBar.appendChild(makeBtn('Next', currentPage + 1, currentPage === totalPages, false));
-    }
-
-    function renderGrid() {
-      const totalPages = getTotalPages();
-      if (currentPage > totalPages) currentPage = totalPages;
-
-      const startIdx = (currentPage - 1) * PAGE_SIZE;
-      const slice = window.filteredMemes.slice(startIdx, startIdx + PAGE_SIZE);
-      memeGrid.innerHTML = '';
-
-      if (!activeLightboxMeme) {
-        const firstWithImg = slice.find((m) => m.imageUrl);
-        if (firstWithImg) setBackgroundMeme(firstWithImg.imageUrl);
-      }
-
-      const itemLabel = window.filteredMemes.length === 1 ? 'item' : 'items';
-      memeCount.textContent = window.filteredMemes.length > PAGE_SIZE
-        ? `${window.filteredMemes.length} ${itemLabel} · Page ${currentPage} of ${totalPages}`
-        : `${window.filteredMemes.length} ${itemLabel}`;
-
-      emptyState.classList.toggle('hidden', window.filteredMemes.length > 0);
-      updateStatsBar();
-
-      const frag = document.createDocumentFragment();
-      slice.forEach((meme, idx) => {
-        const card = document.createElement('article');
-        card.className = 'group glass-card rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col cursor-pointer fade-in';
-        card.style.animationDelay = `${Math.min(idx * 20, 200)}ms`;
-        card.addEventListener('click', () => maybeTriggerSpook(() => openLightbox(meme)));
-
-        const mediaWrap = document.createElement('div');
-        mediaWrap.className = 'aspect-[4/5] bg-black/50 overflow-hidden flex items-center justify-center relative';
-
-        if (meme.imageUrl) {
-          const img = document.createElement('img');
-          img.referrerPolicy = 'no-referrer';
-          img.src = meme.imageUrl;
-          img.alt = meme.title;
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          img.className = 'w-full h-full object-cover group-hover:scale-[1.04] transition duration-500';
-          img.onerror = () => {
-            mediaWrap.innerHTML = `<div class="p-4 sm:p-6 text-center"><p class="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-gold/70 mb-2">DIABOLICAL MEMES</p><p class="text-[11px] sm:text-xs text-neutral-400">Image unavailable</p></div>`;
-          };
-          mediaWrap.appendChild(img);
-        } else {
-          mediaWrap.innerHTML = `
-            <div class="p-4 sm:p-6 text-center flex flex-col items-center justify-center h-full">
-              <p class="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-gold/70 mb-2 sm:mb-3">DIABOLICAL MEMES</p>
-              <p class="text-[11px] sm:text-xs font-light text-neutral-200 leading-relaxed line-clamp-4 sm:line-clamp-5">${escapeHtml(meme.caption || 'No image attached')}</p>
-            </div>`;
-        }
-
-        if (isVideoMeme(meme)) {
-          const badge = document.createElement('span');
-          badge.className = 'absolute top-2 right-2 sm:top-3 sm:right-3 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-black/75 gold-border text-[9px] sm:text-[10px] uppercase tracking-[0.12em] font-medium text-gold backdrop-blur-md pointer-events-none';
-          badge.textContent = '▶ VIDEO';
-          mediaWrap.appendChild(badge);
-        }
-
-        const body = document.createElement('div');
-        body.className = 'p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2 sm:gap-3 border-t border-gold/15';
-        body.innerHTML = `
-          <div>
-            <p class="text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-gold mb-0.5 sm:mb-1">DIABOLICAL MEMES</p>
-            <h3 class="text-xs sm:text-sm font-medium text-white tracking-[-0.01em] truncate">${escapeHtml(meme.title)}</h3>
-            ${meme.caption ? `<p class="hidden sm:block text-xs font-light text-neutral-300/80 line-clamp-2 leading-relaxed mt-1">${escapeHtml(meme.caption)}</p>` : ''}
-          </div>
-        `;
-
-        const liked = Boolean(userLikes[meme.id]);
-        const metaRow = document.createElement('div');
-        metaRow.className = 'flex items-center justify-between pt-2 border-t border-gold/10 text-[10px] sm:text-[11px] text-neutral-300';
-
-        const viewsSpan = document.createElement('span');
-        viewsSpan.dataset.views = meme.id;
-        viewsSpan.textContent = `👁 ${getMemeViews(meme).toLocaleString()}`;
-
-        const likeBtn = document.createElement('button');
-        likeBtn.type = 'button';
-        likeBtn.dataset.likeBtn = meme.id;
-        likeBtn.className = liked
-          ? 'btn-pill inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 gold-border border-gold bg-gold/15 text-gold'
-          : 'btn-pill inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 gold-border bg-white/5 text-neutral-200 hover:border-gold hover:text-gold';
-        likeBtn.innerHTML = `<span data-like-icon>${liked ? '♥' : '♡'}</span><span data-like-count>${getMemeLikes(meme).toLocaleString()}</span>`;
-        likeBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(meme); });
-
-        metaRow.appendChild(viewsSpan);
-        metaRow.appendChild(likeBtn);
-        body.appendChild(metaRow);
-        card.appendChild(mediaWrap);
-        card.appendChild(body);
-        frag.appendChild(card);
+        categoryBar.appendChild(btn);
       });
-
-      memeGrid.appendChild(frag);
-      renderPagination();
-    }
-
-    function openLightbox(meme) {
-      activeLightboxMeme = meme;
-      if (meme.imageUrl) setBackgroundMeme(meme.imageUrl);
-      incrementView(meme);
-
-      lbTitle.textContent = meme.title;
-      lbCaption.textContent = meme.caption || '';
-      lbLink.href = meme.xUrl || 'https://x.com';
-      lbMedia.innerHTML = '';
-      updateLightboxStats(meme);
-      loadGiscusForMeme(meme.id);
-
-      if (meme.videoUrl) {
-        const video = document.createElement('video');
-        video.src = meme.videoUrl;
-        video.poster = meme.imageUrl || '';
-        video.controls = true;
-        video.autoplay = true;
-        video.playsInline = true;
-        video.className = 'max-h-[60vh] sm:max-h-[65vh] w-auto rounded-xl sm:rounded-2xl bg-black media-fade';
-        lbMedia.appendChild(video);
-      } else if (meme.imageUrl) {
-        const img = document.createElement('img');
-        img.referrerPolicy = 'no-referrer';
-        img.src = meme.imageUrl;
-        img.alt = meme.title;
-        img.className = 'max-h-[60vh] sm:max-h-[65vh] w-auto rounded-xl sm:rounded-2xl object-contain media-fade';
-        lbMedia.appendChild(img);
-      } else {
-        lbMedia.innerHTML = `<div class="p-8 sm:p-10 text-center max-w-md media-fade"><p class="text-[11px] uppercase tracking-[0.18em] text-gold mb-3">DIABOLICAL MEMES</p><p class="text-sm font-light text-neutral-200 leading-relaxed">${escapeHtml(meme.caption || 'No image attached')}</p></div>`;
-      }
-
-      lightbox.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeLightbox() {
-      activeLightboxMeme = null;
-      lightbox.classList.add('hidden');
-      lbMedia.innerHTML = '';
-      giscusContainer.innerHTML = '';
-      if (reelsOverlay.classList.contains('hidden')) document.body.style.overflow = '';
     }
 
     function applyFilter() {
       const q = searchInput.value.trim().toLowerCase();
-      window.filteredMemes = q
-        ? window.allMemes.filter((m) => m.title.toLowerCase().includes(q) || m.caption.toLowerCase().includes(q))
-        : [...window.allMemes];
+      window.filteredMemes = window.allMemes.filter((m) => {
+        const matchCat = activeCategory === 'All' || (m.category || 'Other') === activeCategory;
+        const matchQ =
+          !q ||
+          m.title.toLowerCase().includes(q) ||
+          m.caption.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
       currentPage = 1;
       renderGrid();
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function renderGrid() {
+      const total = window.filteredMemes.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = window.filteredMemes.slice(start, start + PAGE_SIZE);
+
+      statusText.textContent = `${total} meme${total === 1 ? '' : 's'} shown`;
+
+      if (pageItems.length === 0) {
+        memeGrid.innerHTML =
+          '<p class="col-span-full text-center text-neutral-400 py-12">No memes match your filter.</p>';
+        pagination.innerHTML = '';
+        return;
+      }
+
+      memeGrid.innerHTML = pageItems
+        .map(
+          (m) => `
+          <article class="glass-card rounded-2xl overflow-hidden flex flex-col">
+            ${
+              m.url
+                ? `<img src="${m.url}" alt="${m.title || 'Meme'}" loading="lazy" class="w-full h-64 object-cover bg-neutral-900" />`
+                : `<div class="w-full h-64 bg-neutral-900 flex items-center justify-center text-neutral-500 text-xs">No preview</div>`
+            }
+            <div class="p-4 flex flex-col gap-2 flex-1">
+              <span class="self-start text-[10px] uppercase tracking-[0.12em] px-2.5 py-0.5 rounded-full bg-gold/15 text-gold">
+                ${m.category}
+              </span>
+              ${m.title ? `<h2 class="text-sm font-semibold text-white line-clamp-1">${m.title}</h2>` : ''}
+              ${m.caption ? `<p class="text-xs text-neutral-300 line-clamp-3">${m.caption}</p>` : ''}
+            </div>
+          </article>
+        `
+        )
+        .join('');
+
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+      pagination.innerHTML = '';
+      if (totalPages <= 1) return;
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.textContent = 'Prev';
+      prevBtn.disabled = currentPage === 1;
+      prevBtn.className =
+        'btn-pill px-4 py-1.5 glass-card text-xs text-neutral-200 disabled:opacity-40';
+      prevBtn.addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderGrid();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      const info = document.createElement('span');
+      info.className = 'text-xs text-neutral-400';
+      info.textContent = `Page ${currentPage} of ${totalPages}`;
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.textContent = 'Next';
+      nextBtn.disabled = currentPage === totalPages;
+      nextBtn.className =
+        'btn-pill px-4 py-1.5 glass-card text-xs text-neutral-200 disabled:opacity-40';
+      nextBtn.addEventListener('click', () => {
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderGrid();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      pagination.append(prevBtn, info, nextBtn);
     }
 
     async function loadMemes() {
       try {
-        const res = await fetch(`./memes.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch('memes.json', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         window.allMemes = normalizeMemes(data);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      } catch (_) {
-        const cached = localStorage.getItem(STORAGE_KEY);
-        if (cached) {
-          try { window.allMemes = normalizeMemes(JSON.parse(cached)); }
-          catch (_) { window.allMemes = normalizeMemes(FALLBACK_MEMES); }
-        } else {
-          window.allMemes = normalizeMemes(FALLBACK_MEMES);
-        }
+        window.filteredMemes = [...window.allMemes];
+        renderCategoryBar();
+        renderGrid();
+      } catch (err) {
+        statusText.textContent = 'Failed to load memes.json';
+        memeGrid.innerHTML = `<p class="col-span-full text-center text-red-400 py-12">Error loading memes: ${err.message}</p>`;
       }
-      window.filteredMemes = [...window.allMemes];
-      currentPage = 1;
-      renderGrid();
     }
 
-    // Lightbox touch swipe & double-tap heart
-    lbMediaWrap.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-
-    lbMediaWrap.addEventListener('touchend', (e) => {
-      if (!activeLightboxMeme || e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        navigateLightbox(dx < 0 ? 1 : -1);
-        return;
-      }
-      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
-        const now = Date.now();
-        if (now - lastTapTime < 280) { triggerHeartBurst(activeLightboxMeme); lastTapTime = 0; }
-        else lastTapTime = now;
-      }
-    }, { passive: true });
-
-    lbMediaWrap.addEventListener('dblclick', () => {
-      if (activeLightboxMeme) triggerHeartBurst(activeLightboxMeme);
-    });
-
-    infiniteBtn.addEventListener('click', openReelsMode);
-    if (infiniteFab) infiniteFab.addEventListener('click', openReelsMode);
-    reelsClose.addEventListener('click', closeReelsMode);
-    lbPrev.addEventListener('click', () => navigateLightbox(-1));
-    lbNext.addEventListener('click', () => navigateLightbox(1));
-    lbLikeBtn.addEventListener('click', () => { if (activeLightboxMeme) toggleLike(activeLightboxMeme); });
-
-    githubAuthBtn.addEventListener('click', () => { updateAuthUI(); authModal.classList.remove('hidden'); });
-    authClose.addEventListener('click', () => authModal.classList.add('hidden'));
-    authModal.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.add('hidden'); });
-    saveHandleBtn.addEventListener('click', () => {
-      const val = ghHandleInput.value.trim().replace(/^@/, '');
-      if (val) localStorage.setItem(GH_HANDLE_KEY, val);
-      else localStorage.removeItem(GH_HANDLE_KEY);
-      updateAuthUI();
-      authModal.classList.add('hidden');
-    });
-    signOutBtn.addEventListener('click', () => {
-      localStorage.removeItem(GH_HANDLE_KEY);
-      updateAuthUI();
-      authModal.classList.add('hidden');
-    });
-
     searchInput.addEventListener('input', applyFilter);
-    randomBtn.addEventListener('click', () => {
-      const pool = window.filteredMemes.length ? window.filteredMemes : window.allMemes;
-      if (!pool.length) return;
-      maybeTriggerSpook(() => openLightbox(pool[Math.floor(Math.random() * pool.length)]));
-    });
-    spookToggle.addEventListener('click', () => {
-      spookEnabled = !spookEnabled;
-      const m = spookToggle.querySelector('.sm\\:hidden');
-      const d = spookToggle.querySelector('.hidden.sm\\:inline');
-      if (m) m.textContent = spookEnabled ? '👻 ON' : '👻 OFF';
-      if (d) d.textContent = spookEnabled ? 'Spook: ON' : 'Spook: OFF';
-    });
-    jsonImport.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          window.allMemes = normalizeMemes(parsed);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-          applyFilter();
-        } catch (_) { alert('Invalid JSON file.'); }
-      };
-      reader.readAsText(file);
-    });
-
-    lbClose.addEventListener('click', closeLightbox);
-    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (!spookOverlay.classList.contains('hidden')) spookOverlay.click();
-        else if (!authModal.classList.contains('hidden')) authModal.classList.add('hidden');
-        else if (!lightbox.classList.contains('hidden')) closeLightbox();
-        else if (!reelsOverlay.classList.contains('hidden')) closeReelsMode();
-      } else if (!lightbox.classList.contains('hidden')) {
-        if (e.key === 'ArrowRight') navigateLightbox(1);
-        if (e.key === 'ArrowLeft') navigateLightbox(-1);
-      }
-    });
-
-    updateAuthUI();
     loadMemes();
   </script>
 </body>
