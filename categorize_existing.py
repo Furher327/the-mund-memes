@@ -10,6 +10,7 @@ MEMES_FILE = Path("memes.json")
 CATEGORIES = ["Dark", "Family Friendly", "Brain rot", "School", "Nationality", "Other"]
 BATCH_SIZE = 40
 MAX_WORKERS = 3
+FORCE_RECATEGORIZE_OTHER = True  # Set to False after this run completes
 
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
 if not api_key:
@@ -37,11 +38,11 @@ def classify_batch(batch_index: int, items: list[dict]) -> tuple[int, dict[str, 
         f"{json.dumps(payload, separators=(',', ':'), ensure_ascii=False)}"
     )
     try:
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
+        interaction = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input=prompt,
         )
-        raw = (resp.text or "").strip()
+        raw = (interaction.output_text or "").strip()
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
         parsed = json.loads(raw)
         elapsed = round(time.time() - start_t, 1)
@@ -59,9 +60,15 @@ def main() -> None:
         raise SystemExit("ERROR: memes.json not found.")
 
     memes = json.loads(MEMES_FILE.read_text(encoding="utf-8"))
-    pending = [m for m in memes if str(m.get("category") or "") not in CATEGORIES]
-    total_pending = len(pending)
+    if FORCE_RECATEGORIZE_OTHER:
+        pending = [
+            m for m in memes
+            if str(m.get("category") or "") not in CATEGORIES or m.get("category") == "Other"
+        ]
+    else:
+        pending = [m for m in memes if str(m.get("category") or "") not in CATEGORIES]
 
+    total_pending = len(pending)
     if total_pending == 0:
         print("All memes are already categorized!", flush=True)
         return
@@ -82,7 +89,8 @@ def main() -> None:
             batch = futures[future]
             batch_idx, results = future.result()
             for meme in batch:
-                meme["category"] = results.get(str(meme.get("id")), "Other")
+                if str(meme.get("id")) in results:
+                    meme["category"] = results[str(meme.get("id"))]
             completed += len(batch)
             print(f"[Progress] {completed}/{total_pending} memes done.", flush=True)
 
