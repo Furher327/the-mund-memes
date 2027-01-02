@@ -42,7 +42,6 @@
 </head>
 <body class="min-h-screen px-4 py-8 md:px-8">
   <div class="max-w-7xl mx-auto">
-    <!-- Header -->
     <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
       <div>
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-gold">Shreeansh's Memes</h1>
@@ -58,13 +57,8 @@
       </div>
     </header>
 
-    <!-- Category Filter Pills -->
     <section id="categoryBar" class="flex items-center gap-2 overflow-x-auto pb-2 mb-5 no-scrollbar"></section>
-
-    <!-- Meme Grid -->
     <section id="memeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></section>
-
-    <!-- Pagination -->
     <div id="pagination" class="flex items-center justify-center gap-3 mt-10"></div>
   </div>
 
@@ -134,49 +128,66 @@
       modalCaption.textContent = meme.caption || '';
       modalCaption.style.display = meme.caption ? 'block' : 'none';
 
-     if (meme.videoUrl) {
-  modalMedia.innerHTML = `
-    <div class="w-full flex flex-col items-center">
-      <video
-        src="${meme.videoUrl}"
-        poster="${meme.imageUrl || ''}"
-        controls
-        playsinline
-        preload="auto"
-        referrerpolicy="no-referrer"
-        class="max-h-[65vh] w-auto object-contain bg-black"
-      ></video>
-      ${
-        meme.xUrl
-          ? `<a href="${meme.xUrl}" target="_blank" rel="noopener noreferrer" class="mt-2 mb-1 text-[11px] text-gold hover:underline">Video not playing? Open on X ↗</a>`
-          : ''
+      if (meme.videoUrl) {
+        modalMedia.innerHTML = `
+          <div class="w-full flex flex-col items-center">
+            <video
+              src="${meme.videoUrl}"
+              poster="${meme.imageUrl || ''}"
+              controls
+              playsinline
+              preload="auto"
+              referrerpolicy="no-referrer"
+              class="max-h-[65vh] w-auto object-contain bg-black"
+            ></video>
+            ${
+              meme.xUrl
+                ? `<a href="${meme.xUrl}" target="_blank" rel="noopener noreferrer" class="mt-2 mb-1 text-[11px] text-gold hover:underline">Video not playing? Open on X ↗</a>`
+                : ''
+            }
+          </div>
+        `;
+        const vid = modalMedia.querySelector('video');
+        vid.addEventListener('error', () => {
+          modalMedia.innerHTML = `
+            <div class="py-12 px-4 text-center flex flex-col items-center gap-3">
+              ${meme.imageUrl ? `<img src="${meme.imageUrl}" referrerpolicy="no-referrer" class="max-h-[45vh] object-contain rounded-lg" />` : ''}
+              <p class="text-xs text-neutral-400">This video couldn't be played directly in the browser.</p>
+              ${
+                meme.xUrl
+                  ? `<a href="${meme.xUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-gold text-black text-xs font-medium">Watch on X ↗</a>`
+                  : ''
+              }
+            </div>
+          `;
+        });
+      } else if (meme.imageUrl) {
+        modalMedia.innerHTML = `<img src="${meme.imageUrl}" referrerpolicy="no-referrer" alt="${meme.title || 'Meme'}" class="max-h-[65vh] w-auto object-contain" />`;
+      } else {
+        modalMedia.innerHTML = `<div class="py-16 text-neutral-500 text-xs">No preview available</div>`;
       }
-    </div>
-  `;
-  const vid = modalMedia.querySelector('video');
-  vid.addEventListener('error', () => {
-    modalMedia.innerHTML = `
-      <div class="py-12 px-4 text-center flex flex-col items-center gap-3">
-        ${meme.imageUrl ? `<img src="${meme.imageUrl}" referrerpolicy="no-referrer" class="max-h-[45vh] object-contain rounded-lg" />` : ''}
-        <p class="text-xs text-neutral-400">This video couldn't be played directly in the browser.</p>
-        ${
-          meme.xUrl
-            ? `<a href="${meme.xUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-gold text-black text-xs font-medium">Watch on X ↗</a>`
-            : ''
-        }
-      </div>
-    `;
-  });
-} else if (meme.imageUrl) {
-  modalMedia.innerHTML = `<img src="${meme.imageUrl}" referrerpolicy="no-referrer" alt="${meme.title || 'Meme'}" class="max-h-[65vh] w-auto object-contain" />`;
-} else {
-  modalMedia.innerHTML = `<div class="py-16 text-neutral-500 text-xs">No preview available</div>`;
-}
+
+      memeModal.classList.remove('hidden');
+      memeModal.classList.add('flex');
+    }
+
+    function closeModal() {
+      memeModal.classList.add('hidden');
+      memeModal.classList.remove('flex');
+      modalMedia.innerHTML = '';
+    }
+
+    closeModalBtn.addEventListener('click', closeModal);
+    memeModal.addEventListener('click', (e) => {
+      if (e.target === memeModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
 
     function renderCategoryBar() {
       if (!categoryBar) return;
       categoryBar.innerHTML = '';
-
       CATEGORIES.forEach((cat) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -185,13 +196,11 @@
           activeCategory === cat
             ? 'btn-pill shrink-0 px-4 py-1.5 bg-gold text-black text-[11px] uppercase tracking-[0.12em] font-medium'
             : 'btn-pill shrink-0 px-4 py-1.5 glass-card text-neutral-200 hover:text-gold text-[11px] uppercase tracking-[0.12em]';
-
         btn.addEventListener('click', () => {
           activeCategory = cat;
           renderCategoryBar();
           applyFilter();
         });
-
         categoryBar.appendChild(btn);
       });
     }
@@ -242,7 +251,7 @@
                      }
                    </div>`
                 : m.videoUrl
-                ? `<video src="${m.videoUrl}" muted loop playsinline preload="metadata" class="w-full h-64 object-cover bg-neutral-900"></video>`
+                ? `<video src="${m.videoUrl}" muted loop playsinline preload="metadata" referrerpolicy="no-referrer" class="w-full h-64 object-cover bg-neutral-900"></video>`
                 : `<div class="w-full h-64 bg-neutral-900 flex items-center justify-center text-neutral-500 text-xs">No preview</div>`
             }
             <div class="p-4 flex flex-col gap-2 flex-1">
@@ -274,8 +283,7 @@
       prevBtn.type = 'button';
       prevBtn.textContent = 'Prev';
       prevBtn.disabled = currentPage === 1;
-      prevBtn.className =
-        'btn-pill px-4 py-1.5 glass-card text-xs text-neutral-200 disabled:opacity-40';
+      prevBtn.className = 'btn-pill px-4 py-1.5 glass-card text-xs text-neutral-200 disabled:opacity-40';
       prevBtn.addEventListener('click', () => {
         if (currentPage > 1) {
           currentPage--;
@@ -292,8 +300,7 @@
       nextBtn.type = 'button';
       nextBtn.textContent = 'Next';
       nextBtn.disabled = currentPage === totalPages;
-      nextBtn.className =
-        'btn-pill px-4 py-1.5 glass-card text-xs text-neutral-200 disabled:opacity-40';
+      nextBtn.className = 'btn-pill px-4 py-1.5 glass-card text-xs text-neutral-200 disabled:opacity-40';
       nextBtn.addEventListener('click', () => {
         if (currentPage < totalPages) {
           currentPage++;
