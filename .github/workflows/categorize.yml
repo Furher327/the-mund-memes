@@ -19,12 +19,12 @@ jobs:
           python-version: "3.11"
 
       - name: Install google-genai
-        run: pip install -U google-genai
+        run: pip install -u google-genai
 
       - name: Run categorizer
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python categorize_existing.py
+        run: python -u categorize_existing.py
 
       - name: Commit updated memes.json
         run: |
