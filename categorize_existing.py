@@ -1,14 +1,15 @@
 import json
 import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from google import genai
 
 MEMES_FILE = Path("memes.json")
 CATEGORIES = ["Dark", "Family Friendly", "Brain rot", "School", "Nationality", "Other"]
-BATCH_SIZE = 60
-MAX_WORKERS = 4
+BATCH_SIZE = 40
+MAX_WORKERS = 3
 
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
 if not api_key:
@@ -24,6 +25,8 @@ def normalize_category(raw: str) -> str:
     return "Other"
 
 def classify_batch(batch_index: int, items: list[dict]) -> tuple[int, dict[str, str]]:
+    print(f"[Batch {batch_index}] Sending {len(items)} memes...", flush=True)
+    start_t = time.time()
     payload = [
         {"id": m["id"], "c": str(m.get("caption") or "").strip()[:160]}
         for m in items
@@ -34,17 +37,21 @@ def classify_batch(batch_index: int, items: list[dict]) -> tuple[int, dict[str, 
         f"{json.dumps(payload, separators=(',', ':'), ensure_ascii=False)}"
     )
     try:
-        interaction = client.interactions.create(
-            model="gemini-4-hydrogen",
-            input=prompt,
+        resp = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
         )
-        raw = (interaction.output_text or "").strip()
+        raw = (resp.text or "").strip()
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
         parsed = json.loads(raw)
+        elapsed = round(time.time() - start_t, 1)
         if isinstance(parsed, dict):
+            print(f"[Batch {batch_index}] OK in {elapsed}s", flush=True)
             return batch_index, {str(k): normalize_category(v) for k, v in parsed.items()}
+        print(f"[Batch {batch_index}] Unexpected JSON shape in {elapsed}s", flush=True)
     except Exception as exc:
-        print(f"Batch {batch_index} error: {exc}")
+        elapsed = round(time.time() - start_t, 1)
+        print(f"[Batch {batch_index}] ERROR after {elapsed}s: {exc}", flush=True)
     return batch_index, {}
 
 def main() -> None:
@@ -56,14 +63,14 @@ def main() -> None:
     total_pending = len(pending)
 
     if total_pending == 0:
-        print("All memes are already categorized!")
+        print("All memes are already categorized!", flush=True)
         return
 
     batches = [
         pending[i : i + BATCH_SIZE]
         for i in range(0, total_pending, BATCH_SIZE)
     ]
-    print(f"Categorizing {total_pending} meme(s) in {len(batches)} parallel batches ({MAX_WORKERS} workers)...")
+    print(f"Starting: {total_pending} meme(s) in {len(batches)} batches ({MAX_WORKERS} workers)...", flush=True)
 
     completed = 0
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
@@ -77,13 +84,13 @@ def main() -> None:
             for meme in batch:
                 meme["category"] = results.get(str(meme.get("id")), "Other")
             completed += len(batch)
-            print(f"[Batch {batch_idx}/{len(batches)}] Done ({completed}/{total_pending} memes).")
+            print(f"[Progress] {completed}/{total_pending} memes done.", flush=True)
 
     MEMES_FILE.write_text(
         json.dumps(memes, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"Finished! Saved all {completed} meme(s) to memes.json.")
+    print(f"Finished! Saved all {completed} meme(s) to memes.json.", flush=True)
 
 if __name__ == "__main__":
     main()
