@@ -134,31 +134,44 @@
       modalCaption.textContent = meme.caption || '';
       modalCaption.style.display = meme.caption ? 'block' : 'none';
 
-      if (meme.videoUrl) {
-        modalMedia.innerHTML = `<video src="${meme.videoUrl}" poster="${meme.imageUrl || ''}" controls autoplay playsinline class="max-h-[65vh] w-auto object-contain"></video>`;
-      } else if (meme.imageUrl) {
-        modalMedia.innerHTML = `<img src="${meme.imageUrl}" alt="${meme.title || 'Meme'}" class="max-h-[65vh] w-auto object-contain" />`;
-      } else {
-        modalMedia.innerHTML = `<div class="py-16 text-neutral-500 text-xs">No preview available</div>`;
+     if (meme.videoUrl) {
+  modalMedia.innerHTML = `
+    <div class="w-full flex flex-col items-center">
+      <video
+        src="${meme.videoUrl}"
+        poster="${meme.imageUrl || ''}"
+        controls
+        playsinline
+        preload="auto"
+        referrerpolicy="no-referrer"
+        class="max-h-[65vh] w-auto object-contain bg-black"
+      ></video>
+      ${
+        meme.xUrl
+          ? `<a href="${meme.xUrl}" target="_blank" rel="noopener noreferrer" class="mt-2 mb-1 text-[11px] text-gold hover:underline">Video not playing? Open on X ↗</a>`
+          : ''
       }
-
-      memeModal.classList.remove('hidden');
-      memeModal.classList.add('flex');
-    }
-
-    function closeModal() {
-      memeModal.classList.add('hidden');
-      memeModal.classList.remove('flex');
-      modalMedia.innerHTML = '';
-    }
-
-    closeModalBtn.addEventListener('click', closeModal);
-    memeModal.addEventListener('click', (e) => {
-      if (e.target === memeModal) closeModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeModal();
-    });
+    </div>
+  `;
+  const vid = modalMedia.querySelector('video');
+  vid.addEventListener('error', () => {
+    modalMedia.innerHTML = `
+      <div class="py-12 px-4 text-center flex flex-col items-center gap-3">
+        ${meme.imageUrl ? `<img src="${meme.imageUrl}" referrerpolicy="no-referrer" class="max-h-[45vh] object-contain rounded-lg" />` : ''}
+        <p class="text-xs text-neutral-400">This video couldn't be played directly in the browser.</p>
+        ${
+          meme.xUrl
+            ? `<a href="${meme.xUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-gold text-black text-xs font-medium">Watch on X ↗</a>`
+            : ''
+        }
+      </div>
+    `;
+  });
+} else if (meme.imageUrl) {
+  modalMedia.innerHTML = `<img src="${meme.imageUrl}" referrerpolicy="no-referrer" alt="${meme.title || 'Meme'}" class="max-h-[65vh] w-auto object-contain" />`;
+} else {
+  modalMedia.innerHTML = `<div class="py-16 text-neutral-500 text-xs">No preview available</div>`;
+}
 
     function renderCategoryBar() {
       if (!categoryBar) return;
@@ -221,7 +234,7 @@
             ${
               m.imageUrl
                 ? `<div class="relative w-full h-64 bg-neutral-900">
-                     <img src="${m.imageUrl}" alt="${m.title || 'Meme'}" loading="lazy" class="w-full h-full object-cover" />
+                     <img src="${m.imageUrl}" referrerpolicy="no-referrer" alt="${m.title || 'Meme'}" loading="lazy" class="w-full h-full object-cover" />
                      ${
                        m.videoUrl
                          ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/75 text-white text-[10px] uppercase tracking-wider">Video</span>`
