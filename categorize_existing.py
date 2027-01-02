@@ -1,13 +1,14 @@
 import json
 import os
 import re
-import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from google import genai
 
 MEMES_FILE = Path("memes.json")
 CATEGORIES = ["Dark", "Family Friendly", "Brain rot", "School", "Nationality", "Other"]
-BATCH_SIZE = 25
+BATCH_SIZE = 60
+MAX_WORKERS = 4
 
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
 if not api_key:
@@ -22,17 +23,15 @@ def normalize_category(raw: str) -> str:
             return cat
     return "Other"
 
-def classify_batch(items: list[dict]) -> dict[str, str]:
+def classify_batch(batch_index: int, items: list[dict]) -> tuple[int, dict[str, str]]:
     payload = [
-        {"id": m["id"], "caption": str(m.get("caption") or "").strip()[:300]}
+        {"id": m["id"], "c": str(m.get("caption") or "").strip()[:160]}
         for m in items
     ]
     prompt = (
-        f"Classify each meme below into EXACTLY ONE of these categories: "
-        f"{', '.join(CATEGORIES)}.\n"
-        f"Return ONLY a valid JSON object mapping each meme's id to its exact category name. "
-        f"No markdown, no extra text.\n\n"
-        f"{json.dumps(payload, ensure_ascii=False)}"
+        f"Classify each meme by its caption 'c' into ONE of: {', '.join(CATEGORIES)}.\n"
+        f"Return ONLY minified JSON: {{\"id\":\"Category\"}}. No markdown.\n"
+        f"{json.dumps(payload, separators=(',', ':'), ensure_ascii=False)}"
     )
     try:
         interaction = client.interactions.create(
@@ -40,14 +39,13 @@ def classify_batch(items: list[dict]) -> dict[str, str]:
             input=prompt,
         )
         raw = (interaction.output_text or "").strip()
-        # Strip accidental markdown code fences if present
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
         parsed = json.loads(raw)
         if isinstance(parsed, dict):
-            return {str(k): normalize_category(v) for k, v in parsed.items()}
+            return batch_index, {str(k): normalize_category(v) for k, v in parsed.items()}
     except Exception as exc:
-        print(f"Batch API error: {exc}")
-    return {}
+        print(f"Batch {batch_index} error: {exc}")
+    return batch_index, {}
 
 def main() -> None:
     if not MEMES_FILE.exists():
@@ -61,26 +59,31 @@ def main() -> None:
         print("All memes are already categorized!")
         return
 
-    print(f"Categorizing {total_pending} meme(s) in batches of {BATCH_SIZE}...")
-    updated = 0
+    batches = [
+        pending[i : i + BATCH_SIZE]
+        for i in range(0, total_pending, BATCH_SIZE)
+    ]
+    print(f"Categorizing {total_pending} meme(s) in {len(batches)} parallel batches ({MAX_WORKERS} workers)...")
 
-    for start in range(0, total_pending, BATCH_SIZE):
-        batch = pending[start : start + BATCH_SIZE]
-        results = classify_batch(batch)
+    completed = 0
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+        futures = {
+            executor.submit(classify_batch, idx, batch): batch
+            for idx, batch in enumerate(batches, start=1)
+        }
+        for future in as_completed(futures):
+            batch = futures[future]
+            batch_idx, results = future.result()
+            for meme in batch:
+                meme["category"] = results.get(str(meme.get("id")), "Other")
+            completed += len(batch)
+            print(f"[Batch {batch_idx}/{len(batches)}] Done ({completed}/{total_pending} memes).")
 
-        for meme in batch:
-            meme["category"] = results.get(str(meme.get("id")), "Other")
-            updated += 1
-
-        # Save progress after every batch
-        MEMES_FILE.write_text(
-            json.dumps(memes, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        print(f"[{updated}/{total_pending}] Saved batch.")
-        time.sleep(1.0)
-
-    print(f"Done! Categorized {updated} meme(s).")
+    MEMES_FILE.write_text(
+        json.dumps(memes, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(f"Finished! Saved all {completed} meme(s) to memes.json.")
 
 if __name__ == "__main__":
     main()
