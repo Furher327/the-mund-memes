@@ -160,14 +160,6 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <!-- Reels / Infinite Scrolling Button -->
-        <button id="infiniteBtn" type="button" title="Infinite Scrolling (Reels Mode)"
-          class="btn-pill text-[10px] sm:text-[11px] uppercase tracking-[0.1em] sm:tracking-[0.12em] px-2.5 sm:px-3.5 py-1.5 gold-border bg-gold/15 text-gold hover:bg-gold hover:text-black flex items-center gap-1.5 font-medium">
-          <span class="text-xs sm:text-sm leading-none">∞</span>
-          <span class="hidden md:inline">Infinite Scrolling</span>
-          <span class="md:hidden">Reels</span>
-        </button>
-
         <button id="randomBtn" type="button" title="Random Meme" aria-label="Open a random meme"
           class="btn-pill text-[11px] uppercase tracking-[0.12em] px-2.5 sm:px-3 py-1.5 gold-border bg-white/5 text-gold hover:bg-gold/15 flex items-center gap-1.5">
           <span class="text-sm leading-none">🎲</span>
@@ -207,6 +199,15 @@
       <p class="text-xs sm:text-sm font-light text-neutral-300/80 leading-relaxed px-2">
         Curated X bookmarks archive in glassmorphic black &amp; gold.
       </p>
+
+      <!-- Prominent Infinite Scrolling CTA -->
+      <div class="mt-5 sm:mt-6 flex items-center justify-center">
+        <button id="infiniteBtn" type="button"
+          class="btn-pill inline-flex items-center gap-2.5 px-7 py-3.5 bg-gold text-black font-semibold text-xs sm:text-sm uppercase tracking-[0.14em] shadow-[0_0_28px_rgba(212,175,55,0.38)] hover:bg-goldLight">
+          <span class="text-lg leading-none">∞</span>
+          <span>Infinite Scrolling</span>
+        </button>
+      </div>
     </section>
 
     <!-- Toolbar -->
@@ -247,9 +248,15 @@
     </p>
   </footer>
 
+  <!-- Floating Reels / Infinite Scroll Button -->
+  <button id="infiniteFab" type="button" title="Open Infinite Scrolling"
+    class="btn-pill fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-3 bg-gold text-black font-semibold text-[11px] uppercase tracking-[0.14em] shadow-[0_8px_28px_rgba(0,0,0,0.65),0_0_20px_rgba(212,175,55,0.35)] hover:bg-goldLight">
+    <span class="text-base leading-none">∞</span>
+    <span>Reels</span>
+  </button>
+
   <!-- Full-Screen Reels / Infinite Scrolling Overlay -->
   <div id="reelsOverlay" class="hidden fixed inset-0 z-40 bg-black">
-    <!-- Floating top bar -->
     <div class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent pointer-events-none">
       <div class="flex items-center gap-2 pointer-events-auto">
         <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md gold-border text-[10px] uppercase tracking-[0.18em] text-gold font-medium">
@@ -394,7 +401,6 @@
     let spookTimer = null;
     let activeLightboxMeme = null;
 
-    // Reels state
     let reelsPool = [];
     let reelsCursor = 0;
     let reelObserver = null;
@@ -420,6 +426,7 @@
     const spookToggle = document.getElementById('spookToggle');
     const randomBtn = document.getElementById('randomBtn');
     const infiniteBtn = document.getElementById('infiniteBtn');
+    const infiniteFab = document.getElementById('infiniteFab');
 
     const reelsOverlay = document.getElementById('reelsOverlay');
     const reelsFeed = document.getElementById('reelsFeed');
@@ -518,7 +525,6 @@
       updateStatsBar();
       const liked = Boolean(userLikes[meme.id]);
       const count = getMemeLikes(meme);
-      // Fast targeted update without rebuilding the entire grid
       document.querySelectorAll(`[data-like-btn="${meme.id}"]`).forEach((b) => syncLikeButtonUI(b, liked, count));
       if (activeLightboxMeme && activeLightboxMeme.id === meme.id) updateLightboxStats(meme);
     }
@@ -668,7 +674,6 @@
       slide.className = 'reel-slide relative flex items-center justify-center bg-black overflow-hidden select-none';
       slide.dataset.memeId = meme.id;
 
-      // Blurred backdrop inside each slide
       if (meme.imageUrl) {
         const bg = document.createElement('div');
         bg.className = 'absolute inset-0 bg-cover bg-center scale-110 blur-2xl opacity-30 pointer-events-none';
@@ -676,7 +681,6 @@
         slide.appendChild(bg);
       }
 
-      // Main media
       if (meme.videoUrl) {
         const video = document.createElement('video');
         video.src = meme.videoUrl;
@@ -703,7 +707,6 @@
         slide.appendChild(textBox);
       }
 
-      // Heart burst overlay for double-tap
       const burst = document.createElement('div');
       burst.className = 'pointer-events-none hidden z-30 absolute top-1/2 left-1/2 text-8xl drop-shadow-[0_0_24px_rgba(245,197,66,0.75)]';
       burst.textContent = '❤️';
@@ -725,7 +728,6 @@
         triggerHeartBurst(meme, burst);
       });
 
-      // Right-side action rail
       const liked = Boolean(userLikes[meme.id]);
       const rail = document.createElement('div');
       rail.className = 'absolute right-3 bottom-24 z-20 flex flex-col items-center gap-3.5';
@@ -755,7 +757,6 @@
       rail.appendChild(xLink);
       slide.appendChild(rail);
 
-      // Bottom caption gradient
       const info = document.createElement('div');
       info.className = 'absolute left-0 right-16 bottom-0 z-20 p-4 pb-7 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none';
       info.innerHTML = `
@@ -801,7 +802,6 @@
             if (meme) incrementView(meme);
             if (video) video.play().catch(() => {});
 
-            // Pre-append more random slides when near the bottom
             const slides = Array.from(reelsFeed.children);
             const idx = slides.indexOf(slide);
             if (idx >= slides.length - 3) appendReelSlides(4);
@@ -1092,6 +1092,7 @@
     });
 
     infiniteBtn.addEventListener('click', openReelsMode);
+    if (infiniteFab) infiniteFab.addEventListener('click', openReelsMode);
     reelsClose.addEventListener('click', closeReelsMode);
     lbPrev.addEventListener('click', () => navigateLightbox(-1));
     lbNext.addEventListener('click', () => navigateLightbox(1));
