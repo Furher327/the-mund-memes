@@ -19,7 +19,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install google-genai
-        run: pip install google-genai
+        run: pip install -U google-genai
 
       - name: Run categorizer
         env:
