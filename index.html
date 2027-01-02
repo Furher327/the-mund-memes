@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shreeansh's Memes</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>😂</text></svg>" />
+  <link rel="preconnect" href="https://pbs.twimg.com" />
+  <link rel="preconnect" href="https://platform.twitter.com" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -94,7 +97,7 @@
 
   <script>
     const CATEGORIES = ['All', 'Dark', 'Family Friendly', 'Brain rot', 'School', 'Nationality', 'Other'];
-    const PAGE_SIZE = 24;
+    const PAGE_SIZE = 12;
 
     let activeCategory = 'All';
     let currentPage = 1;
@@ -136,26 +139,57 @@
       modalCaption.style.display = meme.caption ? 'block' : 'none';
 
       if (meme.videoUrl && meme.xUrl) {
-        // Use X's official embed widget to avoid 403 errors from video.twimg.com
-        const embedUrl = meme.xUrl.replace('https://x.com/', 'https://twitter.com/');
         modalMedia.innerHTML = `
           <div class="w-full flex flex-col items-center gap-3">
-            <blockquote class="twitter-tweet" data-theme="dark">
-              <a href="${embedUrl}"></a>
-            </blockquote>
-            <a
-              href="${meme.xUrl}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="px-4 py-1.5 rounded-full bg-gold text-black text-xs font-medium hover:opacity-90"
-            >
-              Open on X ↗
-            </a>
+            ${
+              meme.imageUrl
+                ? `<div class="relative w-full flex justify-center">
+                     <img src="${meme.imageUrl}" referrerpolicy="no-referrer" alt="${meme.title || 'Meme'}" class="max-h-[60vh] w-auto object-contain rounded-lg" />
+                   </div>`
+                : ''
+            }
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button
+                id="loadEmbedBtn"
+                type="button"
+                class="px-4 py-1.5 rounded-full bg-gold text-black text-xs font-medium hover:opacity-90"
+              >
+                ▶ Load Video Player
+              </button>
+              <a
+                href="${meme.xUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-4 py-1.5 rounded-full glass-card text-neutral-200 hover:text-gold text-xs"
+              >
+                Open on X ↗
+              </a>
+            </div>
           </div>
         `;
-        if (window.twttr && window.twttr.widgets) {
-          window.twttr.widgets.load(modalMedia);
-        }
+
+        document.getElementById('loadEmbedBtn').addEventListener('click', () => {
+          const embedUrl = meme.xUrl.replace('https://x.com/', 'https://twitter.com/');
+          modalMedia.innerHTML = `
+            <div class="w-full flex flex-col items-center gap-3">
+              <p class="text-xs text-neutral-400">Loading X player...</p>
+              <blockquote class="twitter-tweet" data-theme="dark">
+                <a href="${embedUrl}"></a>
+              </blockquote>
+              <a
+                href="${meme.xUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-4 py-1.5 rounded-full bg-gold text-black text-xs font-medium hover:opacity-90"
+              >
+                Open on X ↗
+              </a>
+            </div>
+          `;
+          if (window.twttr && window.twttr.widgets) {
+            window.twttr.widgets.load(modalMedia);
+          }
+        });
       } else if (meme.videoUrl) {
         modalMedia.innerHTML = `
           <video
@@ -164,7 +198,7 @@
             controls
             playsinline
             preload="auto"
-            class="max-h-[65vh] w-auto object-contain bg-black"
+            class="max-h-[65vh] w-auto object-contain bg-black rounded-lg"
           ></video>
         `;
       } else if (meme.imageUrl) {
