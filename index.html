@@ -75,10 +75,19 @@
         </button>
 
         <label for="jsonImport"
-          class="cursor-pointer text-[11px] uppercase tracking-[0.12em] px-3 py-1.5 rounded-full bg-gold text-black font-medium hover:bg-goldLight transition">
+          class="cursor-pointer text-[11px] uppercase tracking-[0.12em] px-3 py-1.5 rounded-full gold-border text-neutral-200 hover:border-gold hover:text-gold transition">
           Import JSON
         </label>
         <input id="jsonImport" type="file" accept=".json,application/json" class="hidden" />
+
+        <!-- Sign in with GitHub Button -->
+        <button id="githubAuthBtn" type="button"
+          class="text-[11px] uppercase tracking-[0.12em] px-3.5 py-1.5 rounded-full bg-gold text-black font-medium hover:bg-goldLight transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span id="githubAuthLabel" class="hidden sm:inline">Sign in</span>
+        </button>
       </div>
     </div>
   </header>
@@ -132,6 +141,49 @@
       Shreeansh's Memes &middot; Diabolical Memes
     </p>
   </footer>
+
+  <!-- GitHub Sign-In Modal -->
+  <div id="authModal"
+    class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-obsidian gold-border rounded-2xl p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.18em] text-gold">Account</p>
+          <h2 class="text-lg font-medium text-white">Sign in with GitHub</h2>
+        </div>
+        <button id="authClose" type="button" aria-label="Close"
+          class="w-8 h-8 rounded-full gold-border text-neutral-300 hover:text-gold hover:border-gold flex items-center justify-center transition">
+          &times;
+        </button>
+      </div>
+
+      <p class="text-xs font-light text-neutral-400 leading-relaxed">
+        Because this site runs on GitHub Pages, full GitHub OAuth sign-in happens securely inside the comment box when you open any meme. You can also save your GitHub handle here to display it in the navbar.
+      </p>
+
+      <div class="space-y-3">
+        <input id="ghHandleInput" type="text" placeholder="Your GitHub username (optional)"
+          class="w-full bg-black gold-border rounded-full px-4 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-gold transition" />
+        <div class="flex items-center gap-2">
+          <button id="saveHandleBtn" type="button"
+            class="flex-1 py-2.5 rounded-full bg-gold text-black text-[11px] uppercase tracking-[0.14em] font-medium hover:bg-goldLight transition">
+            Save Handle
+          </button>
+          <button id="signOutBtn" type="button"
+            class="hidden px-4 py-2.5 rounded-full gold-border text-neutral-300 hover:text-gold hover:border-gold text-[11px] uppercase tracking-[0.14em] transition">
+            Sign out
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-gold/15">
+        <a href="https://github.com/login" target="_blank" rel="noopener noreferrer"
+          class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full gold-border text-gold hover:bg-gold/10 text-[11px] uppercase tracking-[0.14em] transition">
+          Open GitHub Login
+        </a>
+      </div>
+    </div>
+  </div>
 
   <!-- Lightbox Modal -->
   <div id="lightbox"
@@ -193,6 +245,7 @@
     const STORAGE_KEY = 'shreeansh_memes_cache_v4';
     const LIKES_KEY = 'shreeansh_memes_likes_v1';
     const VIEWS_KEY = 'shreeansh_memes_views_v1';
+    const GH_HANDLE_KEY = 'shreeansh_gh_handle_v1';
 
     window.allMemes = [];
     window.filteredMemes = [];
@@ -215,6 +268,14 @@
     const jsonImport = document.getElementById('jsonImport');
     const spookToggle = document.getElementById('spookToggle');
     const randomBtn = document.getElementById('randomBtn');
+
+    const githubAuthBtn = document.getElementById('githubAuthBtn');
+    const githubAuthLabel = document.getElementById('githubAuthLabel');
+    const authModal = document.getElementById('authModal');
+    const authClose = document.getElementById('authClose');
+    const ghHandleInput = document.getElementById('ghHandleInput');
+    const saveHandleBtn = document.getElementById('saveHandleBtn');
+    const signOutBtn = document.getElementById('signOutBtn');
 
     const lightbox = document.getElementById('lightbox');
     const lbTitle = document.getElementById('lbTitle');
@@ -246,6 +307,19 @@
       },
     ];
 
+    function updateAuthUI() {
+      const handle = (localStorage.getItem(GH_HANDLE_KEY) || '').trim();
+      if (handle) {
+        githubAuthLabel.textContent = `@${handle.replace(/^@/, '')}`;
+        ghHandleInput.value = handle.replace(/^@/, '');
+        signOutBtn.classList.remove('hidden');
+      } else {
+        githubAuthLabel.textContent = 'Sign in';
+        ghHandleInput.value = '';
+        signOutBtn.classList.add('hidden');
+      }
+    }
+
     function saveLikes() {
       localStorage.setItem(LIKES_KEY, JSON.stringify(userLikes));
     }
@@ -254,12 +328,13 @@
       localStorage.setItem(VIEWS_KEY, JSON.stringify(viewCounts));
     }
 
+    // ONLY count likes given on this website (ignores X/Twitter likes)
     function getMemeLikes(meme) {
-      return Number(meme.likes || 0) + (userLikes[meme.id] ? 1 : 0);
+      return userLikes[meme.id] ? 1 : 0;
     }
 
     function getMemeViews(meme) {
-      return Number(meme.views || 0) + Number(viewCounts[meme.id] || 0);
+      return Number(viewCounts[meme.id] || 0);
     }
 
     function toggleLike(meme) {
@@ -360,8 +435,6 @@
         imageUrl: item.imageUrl || item.image_url || null,
         videoUrl: item.videoUrl || item.video_url || null,
         xUrl: item.xUrl || item.url || 'https://x.com',
-        likes: Number(item.likes || 0),
-        views: Number(item.views || 0),
         time: item.time || '',
       }));
     }
@@ -627,6 +700,33 @@
       renderGrid();
     }
 
+    githubAuthBtn.addEventListener('click', () => {
+      updateAuthUI();
+      authModal.classList.remove('hidden');
+    });
+
+    authClose.addEventListener('click', () => authModal.classList.add('hidden'));
+    authModal.addEventListener('click', (e) => {
+      if (e.target === authModal) authModal.classList.add('hidden');
+    });
+
+    saveHandleBtn.addEventListener('click', () => {
+      const val = ghHandleInput.value.trim().replace(/^@/, '');
+      if (val) {
+        localStorage.setItem(GH_HANDLE_KEY, val);
+      } else {
+        localStorage.removeItem(GH_HANDLE_KEY);
+      }
+      updateAuthUI();
+      authModal.classList.add('hidden');
+    });
+
+    signOutBtn.addEventListener('click', () => {
+      localStorage.removeItem(GH_HANDLE_KEY);
+      updateAuthUI();
+      authModal.classList.add('hidden');
+    });
+
     lbLikeBtn.addEventListener('click', () => {
       if (activeLightboxMeme) toggleLike(activeLightboxMeme);
     });
@@ -671,12 +771,15 @@
       if (e.key === 'Escape') {
         if (!spookOverlay.classList.contains('hidden')) {
           spookOverlay.click();
+        } else if (!authModal.classList.contains('hidden')) {
+          authModal.classList.add('hidden');
         } else if (!lightbox.classList.contains('hidden')) {
           closeLightbox();
         }
       }
     });
 
+    updateAuthUI();
     loadMemes();
   </script>
 </body>
